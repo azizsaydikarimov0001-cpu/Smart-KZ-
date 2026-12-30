@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
 
     private double income = 0, expense = 0, debt = 0;
     private String records = "";
+    private String customers = "";
 
     private final int navy = Color.rgb(16,42,80);
     private final int blue = Color.rgb(23,59,112);
@@ -43,6 +44,7 @@ public class MainActivity extends Activity {
         expense = Double.longBitsToDouble(prefs.getLong("expense", Double.doubleToLongBits(0)));
         debt = Double.longBitsToDouble(prefs.getLong("debt", Double.doubleToLongBits(0)));
         records = prefs.getString("records", "");
+customers = prefs.getString("customers", "");
 
         buildScreen();
         refresh();
@@ -203,6 +205,7 @@ public class MainActivity extends Activity {
             "Bosh sahifa",
             "Daromad va xarajat",
             "Qarz daftari",
+            "Mijozlar",
             "Ovozli yordamchi",
             "Sozlamalar",
             "Ilova haqida"
@@ -219,6 +222,8 @@ public class MainActivity extends Activity {
                 buildScreen();
                 refresh();
 
+            } else if (selected.equals("Mijozlar")) {
+                showCustomers();
             } else if (selected.equals("Ovozli yordamchi")) {
                 startVoice();
 
@@ -270,6 +275,70 @@ public class MainActivity extends Activity {
         });
 
         menu.show();
+    }
+
+
+    private void showCustomers() {
+        String message = customers.isEmpty()
+            ? "Hozircha mijozlar yo‘q."
+            : customers;
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Mijozlar ro‘yxati")
+            .setMessage(message)
+            .setPositiveButton("＋ Mijoz qo‘shish",
+                (dialog, which) -> showAddCustomer())
+            .setNegativeButton("Yopish", null)
+            .show();
+    }
+
+    private void showAddCustomer() {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(10), dp(20), dp(5));
+
+        EditText customerName = new EditText(this);
+        customerName.setHint("Mijoz ismi");
+        customerName.setSingleLine(true);
+        form.addView(customerName);
+
+        EditText customerPhone = new EditText(this);
+        customerPhone.setHint("Telefon raqami");
+        customerPhone.setInputType(3);
+        customerPhone.setSingleLine(true);
+        form.addView(customerPhone);
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Yangi mijoz")
+            .setView(form)
+            .setPositiveButton("Saqlash", (dialog, which) -> {
+                String name = customerName.getText().toString().trim();
+                String phone = customerPhone.getText().toString().trim();
+
+                if (name.isEmpty()) {
+                    Toast.makeText(this,
+                        "Mijoz ismini kiriting",
+                        Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                String entry = name +
+                    (phone.isEmpty() ? "" : " | " + phone);
+
+                customers = entry + "\n" + customers;
+
+                prefs.edit()
+                    .putString("customers", customers)
+                    .apply();
+
+                Toast.makeText(this,
+                    "Mijoz saqlandi",
+                    Toast.LENGTH_SHORT).show();
+
+                showCustomers();
+            })
+            .setNegativeButton("Bekor qilish", null)
+            .show();
     }
 
     private void saveRecord() {
