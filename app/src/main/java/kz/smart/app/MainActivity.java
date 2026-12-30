@@ -198,20 +198,77 @@ public class MainActivity extends Activity {
 
     private void showMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
+
         String[] items = {
-            "Bosh sahifa", "Daromad va xarajat",
-            "Qarz daftari", "Ovozli yordamchi",
-            "Sozlamalar", "Ilova haqida"
+            "Bosh sahifa",
+            "Daromad va xarajat",
+            "Qarz daftari",
+            "Ovozli yordamchi",
+            "Sozlamalar",
+            "Ilova haqida"
         };
 
-        for (String item : items) menu.getMenu().add(item);
+        for (String item : items) {
+            menu.getMenu().add(item);
+        }
 
         menu.setOnMenuItemClickListener(item -> {
-            Toast.makeText(this, item.getTitle() +
-                " bo‘limi keyingi yangilanishlarda kengaytiriladi",
-                Toast.LENGTH_SHORT).show();
+            String selected = item.getTitle().toString();
+
+            if (selected.equals("Bosh sahifa")) {
+                buildScreen();
+                refresh();
+
+            } else if (selected.equals("Ovozli yordamchi")) {
+                startVoice();
+
+            } else if (selected.equals("Daromad va xarajat")) {
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("Daromad va xarajat")
+                    .setMessage(
+                        "Daromad: " + income + " ₸\\n" +
+                        "Xarajat: " + expense + " ₸\\n" +
+                        "Qoldiq: " + (income - expense) + " ₸"
+                    )
+                    .setPositiveButton("Yopish", null)
+                    .show();
+
+            } else if (selected.equals("Qarz daftari")) {
+                String debts = "";
+                for (String line : records.split("\\n")) {
+                    if (line.startsWith("Qarz:")) {
+                        debts += line + "\\n";
+                    }
+                }
+
+                if (debts.isEmpty()) {
+                    debts = "Hozircha qarz yozuvlari yo‘q.";
+                }
+
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("Qarz daftari")
+                    .setMessage(debts + "\\nJami qarz: " + debt + " ₸")
+                    .setPositiveButton("Yopish", null)
+                    .show();
+
+            } else if (selected.equals("Sozlamalar")) {
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("Sozlamalar")
+                    .setMessage("Til, bildirishnomalar va xavfsizlik sozlamalari keyingi bosqichda qo‘shiladi.")
+                    .setPositiveButton("Yopish", null)
+                    .show();
+
+            } else if (selected.equals("Ilova haqida")) {
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("SMART.KZ")
+                    .setMessage("Barcha ishlaringiz — bitta joyda!")
+                    .setPositiveButton("Yopish", null)
+                    .show();
+            }
+
             return true;
         });
+
         menu.show();
     }
 
