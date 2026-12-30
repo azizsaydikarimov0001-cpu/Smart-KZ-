@@ -1,0 +1,8 @@
+<resources>
+    <color name="smart_navy">#102A50</color>
+    <color name="smart_blue">#173B70</color>
+    <color name="smart_gold">#D6AD55</color>
+    <color name="smart_background">#F4F6FA</color>
+    <color name="smart_white">#FFFFFF</color>
+    <color name="smart_text">#172033</color>
+</resources>

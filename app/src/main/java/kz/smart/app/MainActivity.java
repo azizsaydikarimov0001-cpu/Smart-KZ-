@@ -5,147 +5,313 @@ import android.os.Bundle;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.speech.RecognizerIntent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.widget.*;
+import android.view.Gravity;
+import android.view.MenuItem;
 import java.util.ArrayList;
-import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final int VOICE_REQUEST = 100;
+
     private EditText amount, note;
     private Spinner job, kind;
     private TextView totals, history;
     private SharedPreferences prefs;
+    private LinearLayout root;
+
     private double income = 0, expense = 0, debt = 0;
     private String records = "";
 
-    @Override public void onCreate(Bundle b) {
+    private final int navy = Color.rgb(16,42,80);
+    private final int blue = Color.rgb(23,59,112);
+    private final int gold = Color.rgb(214,173,85);
+    private final int background = Color.rgb(244,246,250);
+
+    @Override
+    public void onCreate(Bundle b) {
         super.onCreate(b);
+
+        getWindow().setStatusBarColor(navy);
+        getWindow().setNavigationBarColor(navy);
+
         prefs = getSharedPreferences("smart_kz", MODE_PRIVATE);
         income = Double.longBitsToDouble(prefs.getLong("income", Double.doubleToLongBits(0)));
         expense = Double.longBitsToDouble(prefs.getLong("expense", Double.doubleToLongBits(0)));
         debt = Double.longBitsToDouble(prefs.getLong("debt", Double.doubleToLongBits(0)));
         records = prefs.getString("records", "");
+
         buildScreen();
         refresh();
     }
 
+    private int dp(int n) {
+        return (int)(n * getResources().getDisplayMetrics().density);
+    }
+
+    private GradientDrawable shape(int color, int border) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(18));
+        if (border != 0) d.setStroke(dp(1), border);
+        return d;
+    }
+
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(null, Typeface.BOLD);
+        return t;
+    }
+
     private void buildScreen() {
         ScrollView scroll = new ScrollView(this);
-        LinearLayout root = new LinearLayout(this);
-        root.setPadding(28, 28, 28, 28);
+        scroll.setBackgroundColor(background);
+
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFFF4F6FA);
+        root.setPadding(dp(16), dp(12), dp(16), dp(24));
         scroll.addView(root);
 
-        TextView title = new TextView(this);
-        title.setText("SMART.KZ");
-        title.setTextSize(30);
-        title.setTextColor(0xFF173B70);
-        title.setPadding(0, 8, 0, 18);
-        root.addView(title);
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(16), dp(16), dp(16), dp(16));
+        header.setBackground(shape(navy, 0));
+
+        TextView menu = text("☰", 28, gold, true);
+        header.addView(menu);
+        menu.setPadding(0, 0, dp(18), 0);
+        menu.setOnClickListener(v -> showMenu(v));
+
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.VERTICAL);
+
+        TextView title = text("SMART.KZ", 25, Color.WHITE, true);
+        TextView subtitle = text("Barcha ishlaringiz — bitta joyda!", 11, gold, false);
+
+        brand.addView(title);
+        brand.addView(subtitle);
+        header.addView(brand);
+        root.addView(header);
+
+        addSpace(16);
+
+        TextView welcome = text("Bosh sahifa", 23, navy, true);
+        root.addView(welcome);
+
+        addSpace(10);
+
+        TextView jobTitle = text("Kasbingizni tanlang", 15, blue, true);
+        root.addView(jobTitle);
 
         job = new Spinner(this);
-        job.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
-                new String[]{"Kasbni tanlang", "Do‘kon", "Qurilish", "Taksi", "Sartarosh", "Kafe", "Avtoservis", "Tikuvchilik"}));
+        String[] jobs = {
+            "Kasbni tanlang", "Do‘kon", "Qurilish", "Taksi",
+            "Sartarosh", "Kafe", "Avtoservis", "Tikuvchilik"
+        };
+        job.setAdapter(new ArrayAdapter<String>(
+            this, android.R.layout.simple_spinner_dropdown_item, jobs
+        ));
+        job.setBackground(shape(Color.WHITE, 0xFFE0E5ED));
         root.addView(job);
 
-        totals = new TextView(this);
-        totals.setTextSize(17);
-        totals.setTextColor(0xFF172033);
-        totals.setPadding(0, 22, 0, 18);
+        addSpace(16);
+
+        TextView summaryTitle = text("Moliyaviy holat", 20, navy, true);
+        root.addView(summaryTitle);
+
+        totals = text("", 17, navy, true);
+        totals.setPadding(dp(18), dp(18), dp(18), dp(18));
+        totals.setBackground(shape(Color.WHITE, gold));
         root.addView(totals);
 
+        addSpace(18);
+
+        TextView addTitle = text("Yangi yozuv qo‘shish", 20, navy, true);
+        root.addView(addTitle);
+
         kind = new Spinner(this);
-        kind.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
-                new String[]{"Daromad", "Xarajat", "Qarz"}));
+        kind.setAdapter(new ArrayAdapter<String>(
+            this, android.R.layout.simple_spinner_dropdown_item,
+            new String[]{"Daromad", "Xarajat", "Qarz"}
+        ));
+        kind.setBackground(shape(Color.WHITE, 0xFFE0E5ED));
         root.addView(kind);
 
         amount = new EditText(this);
         amount.setHint("Summa (tenge)");
+        amount.setTextSize(16);
         amount.setInputType(8194);
+        amount.setSingleLine(true);
+        amount.setPadding(dp(14), dp(12), dp(14), dp(12));
+        amount.setBackground(shape(Color.WHITE, 0xFFE0E5ED));
         root.addView(amount);
+
+        addSpace(8);
 
         note = new EditText(this);
         note.setHint("Izoh yoki mijoz ismi");
+        note.setTextSize(16);
+        note.setSingleLine(true);
+        note.setPadding(dp(14), dp(12), dp(14), dp(12));
+        note.setBackground(shape(Color.WHITE, 0xFFE0E5ED));
         root.addView(note);
 
+        addSpace(10);
+
         Button save = new Button(this);
-        save.setText("Hisobga qo‘shish");
+        save.setText("＋  Hisobga qo‘shish");
+        save.setTextColor(Color.WHITE);
+        save.setBackground(shape(blue, 0));
         root.addView(save);
         save.setOnClickListener(v -> saveRecord());
 
         Button voice = new Button(this);
         voice.setText("🎙 Ovoz orqali kiritish");
+        voice.setTextColor(navy);
+        voice.setBackground(shape(Color.WHITE, gold));
         root.addView(voice);
         voice.setOnClickListener(v -> startVoice());
 
-        Button report = new Button(this);
-        report.setText("Hisobotni yangilash");
-        root.addView(report);
-        report.setOnClickListener(v -> refresh());
+        addSpace(18);
 
-        TextView h = new TextView(this);
-        h.setText("Oxirgi yozuvlar");
-        h.setTextSize(20);
-        h.setTextColor(0xFF173B70);
-        h.setPadding(0, 24, 0, 8);
-        root.addView(h);
+        TextView historyTitle = text("Oxirgi yozuvlar", 20, navy, true);
+        root.addView(historyTitle);
 
-        history = new TextView(this);
-        history.setTextSize(15);
-        history.setTextColor(0xFF263238);
+        history = text("", 15, Color.DKGRAY, false);
+        history.setPadding(dp(14), dp(14), dp(14), dp(14));
+        history.setBackground(shape(Color.WHITE, 0));
         root.addView(history);
+
         setContentView(scroll);
+    }
+
+    private void addSpace(int height) {
+        View space = new View(this);
+        root.addView(space, new LinearLayout.LayoutParams(1, dp(height)));
+    }
+
+    private void showMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        String[] items = {
+            "Bosh sahifa", "Daromad va xarajat",
+            "Qarz daftari", "Ovozli yordamchi",
+            "Sozlamalar", "Ilova haqida"
+        };
+
+        for (String item : items) menu.getMenu().add(item);
+
+        menu.setOnMenuItemClickListener(item -> {
+            Toast.makeText(this, item.getTitle() +
+                " bo‘limi keyingi yangilanishlarda kengaytiriladi",
+                Toast.LENGTH_SHORT).show();
+            return true;
+        });
+        menu.show();
     }
 
     private void saveRecord() {
         String raw = amount.getText().toString().trim().replace(',', '.');
-        if (raw.isEmpty()) { amount.setError("Summani kiriting"); return; }
+
+        if (raw.isEmpty()) {
+            amount.setError("Summani kiriting");
+            return;
+        }
+
         double value;
-        try { value = Double.parseDouble(raw); } catch (Exception e) { amount.setError("Raqam kiriting"); return; }
-        if (value <= 0) { amount.setError("Summa 0 dan katta bo‘lsin"); return; }
+        try {
+            value = Double.parseDouble(raw);
+        } catch (Exception e) {
+            amount.setError("Raqam kiriting");
+            return;
+        }
+
+        if (value <= 0) {
+            amount.setError("Summa 0 dan katta bo‘lsin");
+            return;
+        }
+
         String type = String.valueOf(kind.getSelectedItem());
         String description = note.getText().toString().trim();
+
         if ("Daromad".equals(type)) income += value;
         else if ("Xarajat".equals(type)) expense += value;
         else debt += value;
-        String line = type + ": " + value + " ₸" + (description.isEmpty() ? "" : " — " + description);
+
+        String line = type + ": " + value + " ₸" +
+            (description.isEmpty() ? "" : " — " + description);
+
         records = line + "\n" + records;
+
         prefs.edit()
             .putLong("income", Double.doubleToLongBits(income))
             .putLong("expense", Double.doubleToLongBits(expense))
             .putLong("debt", Double.doubleToLongBits(debt))
-            .putString("records", records).apply();
-        amount.setText(""); note.setText("");
+            .putString("records", records)
+            .apply();
+
+        amount.setText("");
+        note.setText("");
         refresh();
+
         Toast.makeText(this, "Saqlandi", Toast.LENGTH_SHORT).show();
     }
 
     private void refresh() {
-        if (totals != null) totals.setText(
-            "Daromad: " + income + " ₸\nXarajat: " + expense + " ₸\nQarz: " + debt +
-            " ₸\nQoldiq: " + (income - expense) + " ₸");
-        if (history != null) history.setText(records.isEmpty() ? "Hozircha yozuv yo‘q" : records);
+        if (totals != null) {
+            totals.setText(
+                "💰 Daromad: " + income + " ₸\n\n" +
+                "💸 Xarajat: " + expense + " ₸\n\n" +
+                "📒 Qarz: " + debt + " ₸\n\n" +
+                "⭐ Qoldiq: " + (income - expense) + " ₸"
+            );
+        }
+
+        if (history != null) {
+            history.setText(records.isEmpty()
+                ? "Hozircha yozuv yo‘q"
+                : records);
+        }
     }
 
     private void startVoice() {
         try {
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(
+                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+            );
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "uz-UZ");
-            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "SMART.KZ uchun gapiring");
+            intent.putExtra(
+                RecognizerIntent.EXTRA_PROMPT,
+                "SMART.KZ uchun gapiring"
+            );
             startActivityForResult(intent, VOICE_REQUEST);
         } catch (Exception e) {
-            Toast.makeText(this, "Ovozli kiritish bu telefonda mavjud emas", Toast.LENGTH_LONG).show();
+            Toast.makeText(this,
+                "Ovozli kiritish bu telefonda mavjud emas",
+                Toast.LENGTH_LONG).show();
         }
     }
 
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == VOICE_REQUEST && resultCode == RESULT_OK && data != null) {
-            ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-            if (results != null && !results.isEmpty()) note.setText(results.get(0));
+
+        if (requestCode == VOICE_REQUEST &&
+            resultCode == RESULT_OK && data != null) {
+
+            ArrayList<String> results =
+                data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+
+            if (results != null && !results.isEmpty()) {
+                note.setText(results.get(0));
+            }
         }
     }
 }
