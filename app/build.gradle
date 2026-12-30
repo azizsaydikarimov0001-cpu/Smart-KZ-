@@ -13,4 +13,20 @@ android {
         versionCode 1
         versionName '1.0'
     }
+
+    signingConfigs {
+        release {
+            storeFile file("smartkz-release.jks")
+            storePassword System.getenv("SMARTKZ_KEYSTORE_PASSWORD")
+            keyAlias System.getenv("SMARTKZ_KEY_ALIAS")
+            keyPassword System.getenv("SMARTKZ_KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
 }
