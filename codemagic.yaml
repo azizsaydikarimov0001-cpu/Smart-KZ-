@@ -7,6 +7,6 @@ workflows:
       java: 17
     scripts:
       - name: Build Android APK
-        script: ./gradlew assembleDebug
+        script: bash ./gradlew assembleDebug
     artifacts:
       - app/build/outputs/apk/debug/*.apk
