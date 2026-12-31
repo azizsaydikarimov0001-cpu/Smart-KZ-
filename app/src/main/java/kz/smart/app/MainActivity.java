@@ -984,12 +984,15 @@ customers = prefs.getString("customers", "");
             .setTitle("Buyurtma ma’lumotlari")
             .setMessage(details)
             .setItems(new String[]{
-                "To‘lov qo‘shish",
-                "Holatini o‘zgartirish",
-                "O‘chirish"
+                "✏️ Buyurtmani tahrirlash",
+                "💰 To‘lov qo‘shish",
+                "🔄 Holatini o‘zgartirish",
+                "🗑 O‘chirish"
             }, (d, which) -> {
 
                 if (which == 0) {
+                    editOrder(index, list);
+                } else if (which == 1) {
                     try {
                         double total = Double.parseDouble(
                             parts[2].replace(" ₸", "").trim().replace(",", "."));
@@ -1069,7 +1072,7 @@ customers = prefs.getString("customers", "");
                             Toast.LENGTH_SHORT).show();
                     }
 
-                } else if (which == 1) {
+                } else if (which == 2) {
                     int statusIndex = parts.length >= 5 ? 4 : 3;
                     String[] statuses = {
                         "Yangi", "Bajarilmoqda", "Tayyor", "Topshirildi"
@@ -1114,6 +1117,79 @@ customers = prefs.getString("customers", "");
             })
             .setNegativeButton("Orqaga",
                 (d, w) -> showOrders())
+            .show();
+    }
+
+    private void editOrder(int index, String[] list) {
+        String[] parts = list[index].split(" \\| ", -1);
+        if (parts.length < 4) {
+            Toast.makeText(this, "Buyurtma ma’lumoti noto‘g‘ri",
+                Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(10), dp(20), dp(5));
+
+        EditText customer = new EditText(this);
+        customer.setHint("Mijoz ismi");
+        customer.setSingleLine(true);
+        customer.setText(parts[0]);
+        form.addView(customer);
+
+        EditText title = new EditText(this);
+        title.setHint("Buyurtma nomi");
+        title.setSingleLine(true);
+        title.setText(parts[1]);
+        form.addView(title);
+
+        EditText price = new EditText(this);
+        price.setHint("Umumiy narxi (₸)");
+        price.setInputType(8194);
+        price.setText(parts[2].replace(" ₸", "").trim());
+        form.addView(price);
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Buyurtmani tahrirlash")
+            .setView(form)
+            .setPositiveButton("Saqlash", (d, w) -> {
+                String c = customer.getText().toString().trim();
+                String t = title.getText().toString().trim();
+
+                try {
+                    double total = Double.parseDouble(
+                        price.getText().toString().trim().replace(",", "."));
+                    double paid = parts.length >= 5
+                        ? Double.parseDouble(parts[3].replace(" ₸", "").trim()
+                            .replace(",", "."))
+                        : 0;
+
+                    if (c.isEmpty() || t.isEmpty() || total < paid || total <= 0) {
+                        throw new NumberFormatException();
+                    }
+
+                    parts[0] = c;
+                    parts[1] = t;
+                    parts[2] = total + " ₸";
+
+                    list[index] = String.join(" | ", parts);
+                    orders = String.join("\n",
+                        java.util.Arrays.asList(list));
+                    prefs.edit().putString("orders", orders).apply();
+                    refresh();
+
+                    Toast.makeText(this, "Buyurtma yangilandi",
+                        Toast.LENGTH_SHORT).show();
+                    showOrders();
+
+                } catch (Exception e) {
+                    Toast.makeText(this,
+                        "Ma’lumotlarni tekshiring. Narx to‘langan summadan kam bo‘lmasin.",
+                        Toast.LENGTH_LONG).show();
+                }
+            })
+            .setNegativeButton("Bekor qilish", null)
             .show();
     }
 
