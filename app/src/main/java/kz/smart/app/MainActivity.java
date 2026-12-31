@@ -470,14 +470,32 @@ customers = prefs.getString("customers", "");
             .show();
     }
 
+
     private void addOrder() {
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20), dp(10), dp(20), dp(5));
 
-        EditText customer = new EditText(this);
-        customer.setHint("Mijoz ismi");
+        android.widget.AutoCompleteTextView customer =
+            new android.widget.AutoCompleteTextView(this);
+        customer.setHint("Mijozni tanlang yoki ismini yozing");
         customer.setSingleLine(true);
+
+        java.util.ArrayList<String> names = new java.util.ArrayList<>();
+        if (customers != null && !customers.trim().isEmpty()) {
+            for (String line : customers.split("\n")) {
+                String name = line.split(" \\| ", 2)[0].trim();
+                if (!name.isEmpty() && !names.contains(name)) {
+                    names.add(name);
+                }
+            }
+        }
+
+        android.widget.ArrayAdapter<String> adapter =
+            new android.widget.ArrayAdapter<>(this,
+                android.R.layout.simple_dropdown_item_1line, names);
+        customer.setAdapter(adapter);
+        customer.setThreshold(1);
         form.addView(customer);
 
         EditText title = new EditText(this);
@@ -486,10 +504,17 @@ customers = prefs.getString("customers", "");
         form.addView(title);
 
         EditText price = new EditText(this);
-        price.setHint("Narxi (₸)");
+        price.setHint("Umumiy narxi (₸)");
         price.setInputType(8194);
         price.setSingleLine(true);
         form.addView(price);
+
+        EditText paid = new EditText(this);
+        paid.setHint("Oldindan to‘lov (₸), bo‘lmasa 0");
+        paid.setInputType(8194);
+        paid.setSingleLine(true);
+        paid.setText("0");
+        form.addView(paid);
 
         new android.app.AlertDialog.Builder(this)
             .setTitle("Yangi buyurtma")
@@ -497,9 +522,11 @@ customers = prefs.getString("customers", "");
             .setPositiveButton("Saqlash", (d, w) -> {
                 String c = customer.getText().toString().trim();
                 String t = title.getText().toString().trim();
-                String amount = price.getText().toString().trim();
+                String priceText = price.getText().toString().trim();
+                String paidText = paid.getText().toString().trim();
 
-                if (c.isEmpty() || t.isEmpty() || amount.isEmpty()) {
+                if (c.isEmpty() || t.isEmpty() || priceText.isEmpty()
+                        || paidText.isEmpty()) {
                     Toast.makeText(this,
                         "Barcha maydonlarni to‘ldiring",
                         Toast.LENGTH_SHORT).show();
@@ -507,63 +534,92 @@ customers = prefs.getString("customers", "");
                 }
 
                 try {
-                    double value = Double.parseDouble(
-                        amount.replace(",", "."));
-                    if (value < 0) throw new NumberFormatException();
+                    double total = Double.parseDouble(
+                        priceText.replace(",", "."));
+                    double advance = Double.parseDouble(
+                        paidText.replace(",", "."));
+
+                    if (total < 0 || advance < 0 || advance > total) {
+                        throw new NumberFormatException();
+                    }
+
+                    String entry = c + " | " + t + " | " +
+                        priceText + " ₸ | " + paidText +
+                        " ₸ | Yangi";
+
+                    orders = entry +
+                        (orders.isEmpty() ? "" : "\n" + orders);
+
+                    prefs.edit().putString("orders", orders).apply();
+
+                    Toast.makeText(this,
+                        "Buyurtma saqlandi. Qolgan to‘lov: " +
+                        (total - advance) + " ₸",
+                        Toast.LENGTH_LONG).show();
+
+                    showOrders();
+
                 } catch (NumberFormatException e) {
                     Toast.makeText(this,
-                        "Narxni to‘g‘ri kiriting",
-                        Toast.LENGTH_SHORT).show();
-                    return;
+                        "Narx va to‘lovni to‘g‘ri kiriting. To‘lov narxdan oshmasin.",
+                        Toast.LENGTH_LONG).show();
                 }
-
-                String entry = c + " | " + t + " | " + amount +
-                    " ₸ | Yangi";
-
-                orders = entry +
-                    (orders.isEmpty() ? "" : "\n" + orders);
-
-                prefs.edit().putString("orders", orders).apply();
-
-                Toast.makeText(this,
-                    "Buyurtma saqlandi",
-                    Toast.LENGTH_SHORT).show();
-                showOrders();
             })
             .setNegativeButton("Bekor qilish", null)
             .show();
     }
 
     private void orderActions(int index, String[] list) {
+        String[] parts = list[index].split(" \\| ", -1);
+        String details = list[index];
+
+        try {
+            if (parts.length >= 5) {
+                double total = Double.parseDouble(
+                    parts[2].replace(" ₸", "").replace(",", ".").trim());
+                double paid = Double.parseDouble(
+                    parts[3].replace(" ₸", "").replace(",", ".").trim());
+                details += "\nQolgan to‘lov: " + (total - paid) + " ₸";
+            } else if (parts.length == 4) {
+                details += "\nOldingi buyurtma: oldindan to‘lov kiritilmagan.";
+            }
+        } catch (Exception ignored) { }
+
         new android.app.AlertDialog.Builder(this)
-            .setTitle("Buyurtma")
-            .setMessage(list[index])
+            .setTitle("Buyurtma ma’lumotlari")
+            .setMessage(details)
             .setItems(new String[]{
                 "Holatini o‘zgartirish",
                 "O‘chirish"
             }, (d, which) -> {
                 if (which == 0) {
-                    String[] parts = list[index].split(" \\| ", 4);
-                    if (parts.length < 4) return;
+                    int statusIndex = parts.length >= 5 ? 4 : 3;
+                    if (parts.length <= statusIndex) return;
 
                     String[] statuses = {
                         "Yangi", "Bajarilmoqda", "Tayyor", "Topshirildi"
                     };
+
                     int current = 0;
                     for (int i = 0; i < statuses.length; i++) {
-                        if (parts[3].equals(statuses[i])) current = i;
+                        if (parts[statusIndex].equals(statuses[i])) {
+                            current = i;
+                        }
                     }
 
-                    parts[3] = statuses[(current + 1) % statuses.length];
+                    parts[statusIndex] =
+                        statuses[(current + 1) % statuses.length];
+
                     list[index] = String.join(" | ", parts);
                     orders = String.join("\n",
                         java.util.Arrays.asList(list));
                     prefs.edit().putString("orders", orders).apply();
 
                     Toast.makeText(this,
-                        "Holat: " + parts[3],
+                        "Holat: " + parts[statusIndex],
                         Toast.LENGTH_SHORT).show();
                     showOrders();
+
                 } else {
                     new android.app.AlertDialog.Builder(this)
                         .setTitle("Buyurtmani o‘chirish")
