@@ -545,7 +545,7 @@ customers = prefs.getString("customers", "");
 
                     String entry = c + " | " + t + " | " +
                         priceText + " ₸ | " + paidText +
-                        " ₸ | Yangi";
+                        " ₸ | Yangi | -";
 
                     orders = entry +
                         (orders.isEmpty() ? "" : "\n" + orders);
@@ -571,31 +571,111 @@ customers = prefs.getString("customers", "");
 
     private void orderActions(int index, String[] list) {
         String[] parts = list[index].split(" \\| ", -1);
-        String details = list[index];
 
+        if (parts.length < 4) return;
+
+        String details = list[index];
         try {
-            if (parts.length >= 5) {
-                double total = Double.parseDouble(
-                    parts[2].replace(" ₸", "").replace(",", ".").trim());
-                double paid = Double.parseDouble(
-                    parts[3].replace(" ₸", "").replace(",", ".").trim());
-                details += "\nQolgan to‘lov: " + (total - paid) + " ₸";
-            } else if (parts.length == 4) {
-                details += "\nOldingi buyurtma: oldindan to‘lov kiritilmagan.";
-            }
+            double total = Double.parseDouble(
+                parts[2].replace(" ₸", "").trim().replace(",", "."));
+            double paid = parts.length >= 5
+                ? Double.parseDouble(parts[3].replace(" ₸", "").trim().replace(",", "."))
+                : 0;
+
+            details += "\nJami narx: " + total + " ₸";
+            details += "\nTo‘langan: " + paid + " ₸";
+            details += "\nQolgan qarz: " + (total - paid) + " ₸";
         } catch (Exception ignored) { }
 
         new android.app.AlertDialog.Builder(this)
             .setTitle("Buyurtma ma’lumotlari")
             .setMessage(details)
             .setItems(new String[]{
+                "To‘lov qo‘shish",
                 "Holatini o‘zgartirish",
                 "O‘chirish"
             }, (d, which) -> {
-                if (which == 0) {
-                    int statusIndex = parts.length >= 5 ? 4 : 3;
-                    if (parts.length <= statusIndex) return;
 
+                if (which == 0) {
+                    try {
+                        double total = Double.parseDouble(
+                            parts[2].replace(" ₸", "").trim().replace(",", "."));
+                        double paid = parts.length >= 5
+                            ? Double.parseDouble(parts[3].replace(" ₸", "").trim().replace(",", "."))
+                            : 0;
+
+                        if (parts.length == 4) {
+                            parts = new String[]{
+                                parts[0], parts[1], parts[2],
+                                "0 ₸", parts[3], "-"
+                            };
+                        } else if (parts.length == 5) {
+                            parts = new String[]{
+                                parts[0], parts[1], parts[2],
+                                parts[3], parts[4], "-"
+                            };
+                        }
+
+                        final String[] record = parts;
+                        EditText amountInput = new EditText(this);
+                        amountInput.setHint("To‘lov summasi (₸)");
+                        amountInput.setInputType(8194);
+
+                        new android.app.AlertDialog.Builder(this)
+                            .setTitle("To‘lov qo‘shish")
+                            .setMessage("Qolgan qarz: " + (total - paid) + " ₸")
+                            .setView(amountInput)
+                            .setPositiveButton("Saqlash", (dialog, w) -> {
+                                try {
+                                    double amount = Double.parseDouble(
+                                        amountInput.getText().toString()
+                                            .trim().replace(",", "."));
+
+                                    if (amount <= 0 || amount > total - paid) {
+                                        throw new NumberFormatException();
+                                    }
+
+                                    double newPaid = paid + amount;
+                                    record[3] = newPaid + " ₸";
+
+                                    String date = new java.text.SimpleDateFormat(
+                                        "dd.MM.yyyy HH:mm",
+                                        java.util.Locale.getDefault()
+                                    ).format(new java.util.Date());
+
+                                    String history = record[5].equals("-")
+                                        ? "" : record[5] + "\n";
+
+                                    record[5] = history + date + " — " + amount + " ₸";
+
+                                    list[index] = String.join(" | ", record);
+                                    orders = String.join("\n",
+                                        java.util.Arrays.asList(list));
+                                    prefs.edit().putString("orders", orders).apply();
+
+                                    Toast.makeText(this,
+                                        "To‘lov saqlandi. Qolgan qarz: " +
+                                        (total - newPaid) + " ₸",
+                                        Toast.LENGTH_LONG).show();
+                                    showOrders();
+
+                                } catch (Exception e) {
+                                    Toast.makeText(this,
+                                        "Summani to‘g‘ri kiriting. To‘lov qolgan qarzdan oshmasin.",
+                                        Toast.LENGTH_LONG).show();
+                                }
+                            })
+                            .setNegativeButton("Bekor qilish", null)
+                            .show();
+
+                    } catch (Exception e) {
+                        Toast.makeText(this,
+                            "Buyurtma ma’lumotini o‘qib bo‘lmadi.",
+                            Toast.LENGTH_SHORT).show();
+                    }
+
+                } else if (which == 1) {
+                    int statusIndex = parts.length >= 5 ? 4 : 3;
                     String[] statuses = {
                         "Yangi", "Bajarilmoqda", "Tayyor", "Topshirildi"
                     };
