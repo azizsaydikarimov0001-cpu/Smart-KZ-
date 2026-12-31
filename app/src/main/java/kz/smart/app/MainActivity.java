@@ -1269,8 +1269,154 @@ customers = prefs.getString("customers", "");
 
         new android.app.AlertDialog.Builder(this)
             .setTitle(ru ? "Финансовая история" : kk ? "Қаржы тарихы" : "Moliyaviy tarix")
-            .setItems(items, null)
+            .setItems(items, (dialog, which) -> showFinanceRecordActions(which))
             .setPositiveButton("OK", null)
+            .show();
+    }
+
+    private void showFinanceRecordActions(int index) {
+        String[] items = records.split("\\n");
+        if (index < 0 || index >= items.length) return;
+
+        String lang = prefs.getString("language", "uz");
+        boolean ru = lang.equals("ru");
+        boolean kk = lang.equals("kk");
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(ru ? "Операция" : kk ? "Әрекет" : "Yozuv amallari")
+            .setItems(new String[]{
+                ru ? "Изменить" : kk ? "Өзгерту" : "Tahrirlash",
+                ru ? "Удалить" : kk ? "Жою" : "O‘chirish"
+            }, (dialog, choice) -> {
+                if (choice == 0) editFinanceRecord(index);
+                else deleteFinanceRecord(index);
+            })
+            .setNegativeButton(ru ? "Назад" : kk ? "Артқа" : "Orqaga",
+                (dialog, which) -> showFinanceHistory())
+            .show();
+    }
+
+    private double getFinanceRecordAmount(String line) {
+        try {
+            int start = line.indexOf(": ") + 2;
+            int end = line.indexOf(" ₸");
+            if (start < 2 || end <= start) return 0;
+            return Double.parseDouble(line.substring(start, end).trim());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private void saveFinanceData() {
+        prefs.edit()
+            .putLong("income", Double.doubleToLongBits(income))
+            .putLong("expense", Double.doubleToLongBits(expense))
+            .putLong("debt", Double.doubleToLongBits(debt))
+            .putString("records", records)
+            .apply();
+        refresh();
+    }
+
+    private void editFinanceRecord(int index) {
+        String[] items = records.split("\\n");
+        if (index < 0 || index >= items.length) return;
+
+        String line = items[index];
+        double oldValue = getFinanceRecordAmount(line);
+        if (oldValue <= 0) {
+            Toast.makeText(this, "Yozuvni o‘qib bo‘lmadi", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        EditText input = new EditText(this);
+        input.setInputType(
+            android.text.InputType.TYPE_CLASS_NUMBER |
+            android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        );
+        input.setText(String.valueOf(oldValue));
+
+        String lang = prefs.getString("language", "uz");
+        boolean ru = lang.equals("ru");
+        boolean kk = lang.equals("kk");
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(ru ? "Изменить сумму" : kk ? "Соманы өзгерту" : "Summani tahrirlash")
+            .setView(input)
+            .setNegativeButton(ru ? "Отмена" : kk ? "Бас тарту" : "Bekor qilish", null)
+            .setPositiveButton(ru ? "Сохранить" : kk ? "Сақтау" : "Saqlash",
+                (dialog, which) -> {
+                    try {
+                        double newValue = Double.parseDouble(
+                            input.getText().toString().trim().replace(',', '.')
+                        );
+
+                        if (newValue <= 0) throw new Exception();
+
+                        double difference = newValue - oldValue;
+
+                        if (line.startsWith("Daromad:")) income += difference;
+                        else if (line.startsWith("Xarajat:")) expense += difference;
+                        else if (line.startsWith("Qarz:")) debt += difference;
+
+                        int amountStart = line.indexOf(": ") + 2;
+                        int amountEnd = line.indexOf(" ₸");
+
+                        items[index] = line.substring(0, amountStart)
+                            + newValue + line.substring(amountEnd);
+
+                        StringBuilder updated = new StringBuilder();
+                        for (int i = 0; i < items.length; i++) {
+                            if (i > 0) updated.append("\n");
+                            updated.append(items[i]);
+                        }
+                        records = updated.toString();
+
+                        saveFinanceData();
+                        Toast.makeText(this, "Saqlandi", Toast.LENGTH_SHORT).show();
+                        showFinanceHistory();
+
+                    } catch (Exception e) {
+                        Toast.makeText(this, "To‘g‘ri summa kiriting", Toast.LENGTH_SHORT).show();
+                    }
+                })
+            .show();
+    }
+
+    private void deleteFinanceRecord(int index) {
+        String[] items = records.split("\\n");
+        if (index < 0 || index >= items.length) return;
+
+        String line = items[index];
+        double value = getFinanceRecordAmount(line);
+
+        String lang = prefs.getString("language", "uz");
+        boolean ru = lang.equals("ru");
+        boolean kk = lang.equals("kk");
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(ru ? "Удалить запись?" : kk ? "Жазба жойылсын ба?" : "Yozuv o‘chirilsinmi?")
+            .setMessage(ru ? "Это действие нельзя отменить." :
+                kk ? "Бұл әрекетті қайтару мүмкін емес." :
+                "Bu amalni ortga qaytarib bo‘lmaydi.")
+            .setNegativeButton(ru ? "Отмена" : kk ? "Бас тарту" : "Bekor qilish", null)
+            .setPositiveButton(ru ? "Удалить" : kk ? "Жою" : "O‘chirish",
+                (dialog, which) -> {
+                    if (line.startsWith("Daromad:")) income -= value;
+                    else if (line.startsWith("Xarajat:")) expense -= value;
+                    else if (line.startsWith("Qarz:")) debt -= value;
+
+                    StringBuilder updated = new StringBuilder();
+                    for (int i = 0; i < items.length; i++) {
+                        if (i == index) continue;
+                        if (updated.length() > 0) updated.append("\n");
+                        updated.append(items[i]);
+                    }
+                    records = updated.toString();
+
+                    saveFinanceData();
+                    Toast.makeText(this, "O‘chirildi", Toast.LENGTH_SHORT).show();
+                    showFinanceHistory();
+                })
             .show();
     }
 
