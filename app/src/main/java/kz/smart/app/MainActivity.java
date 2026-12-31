@@ -279,16 +279,115 @@ customers = prefs.getString("customers", "");
 
 
     private void showCustomers() {
-        String message = customers.isEmpty()
-            ? "Hozircha mijozlar yo‘q."
-            : customers;
+        if (customers == null || customers.trim().isEmpty()) {
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Mijozlar ro‘yxati")
+                .setMessage("Hozircha mijozlar yo‘q.")
+                .setPositiveButton("＋ Mijoz qo‘shish",
+                    (dialog, which) -> showAddCustomer())
+                .setNegativeButton("Yopish", null)
+                .show();
+            return;
+        }
+
+        String[] list = customers.split("\n");
 
         new android.app.AlertDialog.Builder(this)
             .setTitle("Mijozlar ro‘yxati")
-            .setMessage(message)
+            .setItems(list, (dialog, which) ->
+                showCustomerActions(which, list))
             .setPositiveButton("＋ Mijoz qo‘shish",
                 (dialog, which) -> showAddCustomer())
             .setNegativeButton("Yopish", null)
+            .show();
+    }
+
+    private void showCustomerActions(int index, String[] list) {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(list[index])
+            .setItems(new String[]{"✏️ Tahrirlash", "🗑 O‘chirish"},
+                (dialog, which) -> {
+                    if (which == 0) {
+                        editCustomer(index, list);
+                    } else {
+                        new android.app.AlertDialog.Builder(this)
+                            .setTitle("Mijozni o‘chirish")
+                            .setMessage("Haqiqatan ham o‘chirmoqchimisiz?")
+                            .setPositiveButton("O‘chirish",
+                                (d, w) -> {
+                                    java.util.ArrayList<String> updated =
+                                        new java.util.ArrayList<>(
+                                            java.util.Arrays.asList(list));
+                                    updated.remove(index);
+                                    customers = String.join("\n", updated);
+                                    prefs.edit()
+                                        .putString("customers", customers)
+                                        .apply();
+                                    Toast.makeText(this,
+                                        "Mijoz o‘chirildi",
+                                        Toast.LENGTH_SHORT).show();
+                                    showCustomers();
+                                })
+                            .setNegativeButton("Bekor qilish", null)
+                            .show();
+                    }
+                })
+            .setNegativeButton("Orqaga",
+                (dialog, which) -> showCustomers())
+            .show();
+    }
+
+    private void editCustomer(int index, String[] list) {
+        String[] parts = list[index].split(" \\| ", 2);
+
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(10), dp(20), dp(5));
+
+        EditText name = new EditText(this);
+        name.setHint("Mijoz ismi");
+        name.setSingleLine(true);
+        name.setText(parts[0]);
+        form.addView(name);
+
+        EditText phone = new EditText(this);
+        phone.setHint("Telefon raqami");
+        phone.setInputType(3);
+        phone.setSingleLine(true);
+        if (parts.length > 1) phone.setText(parts[1]);
+        form.addView(phone);
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Mijozni tahrirlash")
+            .setView(form)
+            .setPositiveButton("Saqlash", (dialog, which) -> {
+                String newName = name.getText().toString().trim();
+                String newPhone = phone.getText().toString().trim();
+
+                if (newName.isEmpty()) {
+                    Toast.makeText(this,
+                        "Mijoz ismini kiriting",
+                        Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                list[index] = newName +
+                    (newPhone.isEmpty() ? "" : " | " + newPhone);
+
+                customers = String.join("\n",
+                    java.util.Arrays.asList(list));
+
+                prefs.edit()
+                    .putString("customers", customers)
+                    .apply();
+
+                Toast.makeText(this,
+                    "Mijoz ma’lumotlari yangilandi",
+                    Toast.LENGTH_SHORT).show();
+
+                showCustomers();
+            })
+            .setNegativeButton("Bekor qilish", null)
             .show();
     }
 
@@ -325,7 +424,9 @@ customers = prefs.getString("customers", "");
                 String entry = name +
                     (phone.isEmpty() ? "" : " | " + phone);
 
-                customers = entry + "\n" + customers;
+                customers = entry +
+                    (customers == null || customers.isEmpty()
+                        ? "" : "\n" + customers);
 
                 prefs.edit()
                     .putString("customers", customers)
