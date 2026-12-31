@@ -95,8 +95,8 @@ customers = prefs.getString("customers", "");
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(17), dp(18), dp(17), dp(18));
-        header.setBackground(shape(Color.rgb(16, 39, 79), gold));
+        header.setPadding(dp(20), dp(22), dp(20), dp(22));
+        header.setBackground(shape(Color.rgb(12, 31, 66), gold));
         header.setElevation(dp(5));
 
         TextView menu = text("☰", 29, gold, true);
@@ -106,7 +106,7 @@ customers = prefs.getString("customers", "");
 
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
-        brand.addView(text("SMART.KZ", 25, Color.WHITE, true));
+        brand.addView(text("SMART.KZ", 28, Color.WHITE, true));
         brand.addView(text(ru ? "Все ваши дела — в одном месте!" : kk ? "Барлық ісіңіз — бір жерде!" : "Barcha ishlaringiz — bitta joyda!", 11, gold, false));
         header.addView(brand);
         root.addView(header);
@@ -122,13 +122,13 @@ customers = prefs.getString("customers", "");
 
         LinearLayout balanceCard = new LinearLayout(this);
         balanceCard.setOrientation(LinearLayout.VERTICAL);
-        balanceCard.setPadding(dp(20), dp(20), dp(20), dp(20));
-        balanceCard.setBackground(shape(Color.rgb(22, 54, 105), gold));
-        balanceCard.setElevation(dp(6));
+        balanceCard.setPadding(dp(22), dp(25), dp(22), dp(25));
+        balanceCard.setBackground(shape(Color.rgb(25, 62, 119), gold));
+        balanceCard.setElevation(dp(9));
         root.addView(balanceCard);
 
         balanceCard.addView(text(ru ? "⭐  ОБЩИЙ ОСТАТОК" : kk ? "⭐  ЖАЛПЫ ҚАЛДЫҚ" : "⭐  UMUMIY QOLDIQ", 13, gold, true));
-        balanceView = text("0 ₸", 31, Color.WHITE, true);
+        balanceView = text("0 ₸", 35, Color.WHITE, true);
         balanceView.setPadding(0, dp(12), 0, dp(8));
         balanceCard.addView(balanceView);
         balanceCard.addView(text(ru ? "Доход минус расходы" : kk ? "Кіріс минус шығыс" : "Daromad minus xarajat", 12,
@@ -173,8 +173,9 @@ customers = prefs.getString("customers", "");
         addSpace(14);
         LinearLayout chartCard = new LinearLayout(this);
         chartCard.setOrientation(LinearLayout.VERTICAL);
-        chartCard.setPadding(dp(16), dp(16), dp(16), dp(16));
-        chartCard.setBackground(shape(Color.rgb(16, 39, 79), 0));
+        chartCard.setPadding(dp(19), dp(19), dp(19), dp(19));
+        chartCard.setBackground(shape(Color.rgb(16, 39, 79), gold));
+        chartCard.setElevation(dp(5));
         root.addView(chartCard);
 
         chartCard.addView(text(
@@ -227,8 +228,9 @@ customers = prefs.getString("customers", "");
 
         LinearLayout jobCard = new LinearLayout(this);
         jobCard.setOrientation(LinearLayout.VERTICAL);
-        jobCard.setPadding(dp(17), dp(17), dp(17), dp(17));
-        jobCard.setBackground(shape(Color.rgb(16, 39, 79), 0));
+        jobCard.setPadding(dp(19), dp(19), dp(19), dp(19));
+        jobCard.setBackground(shape(Color.rgb(16, 39, 79), gold));
+        jobCard.setElevation(dp(5));
         root.addView(jobCard);
 
         jobCard.addView(text(ru ? "🏢  Направление бизнеса" : kk ? "🏢  Бизнес бағыты" : "🏢  Biznes yo‘nalishi", 18, gold, true));
@@ -247,7 +249,7 @@ customers = prefs.getString("customers", "");
 
         LinearLayout entryCard = new LinearLayout(this);
         entryCard.setOrientation(LinearLayout.VERTICAL);
-        entryCard.setPadding(dp(17), dp(17), dp(17), dp(17));
+        entryCard.setPadding(dp(19), dp(20), dp(19), dp(20));
         entryCard.setBackground(shape(Color.rgb(16, 39, 79), gold));
         entryCard.setElevation(dp(4));
         root.addView(entryCard);
@@ -308,8 +310,9 @@ customers = prefs.getString("customers", "");
         addSpace(10);
 
         history = text("", 15, Color.WHITE, false);
-        history.setPadding(dp(16), dp(16), dp(16), dp(16));
-        history.setBackground(shape(Color.rgb(16, 39, 79), 0));
+        history.setPadding(dp(19), dp(19), dp(19), dp(19));
+        history.setBackground(shape(Color.rgb(16, 39, 79), gold));
+        history.setElevation(dp(5));
         root.addView(history);
 
         setContentView(scroll);
@@ -319,20 +322,22 @@ customers = prefs.getString("customers", "");
                                    String value, int accent) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(13), dp(16), dp(10), dp(16));
-        card.setBackground(shape(Color.rgb(16, 39, 79), 0));
-        card.setElevation(dp(4));
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(18), dp(10), dp(18));
+        card.setBackground(shape(Color.rgb(20, 47, 91), gold));
+        card.setElevation(dp(6));
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            0, -2, 1
+            0, dp(94), 1
         );
-        params.setMargins(dp(3), 0, dp(3), 0);
+        params.setMargins(dp(4), dp(3), dp(4), dp(3));
         row.addView(card, params);
 
-        card.addView(text(label, 11, accent, true));
+        TextView title = text(label, 11, accent, true);
+        card.addView(title);
 
-        TextView amountText = text(value, 18, Color.WHITE, true);
-        amountText.setPadding(0, dp(8), 0, 0);
+        TextView amountText = text(value, 19, Color.WHITE, true);
+        amountText.setPadding(0, dp(10), 0, 0);
         card.addView(amountText);
 
         return amountText;
@@ -348,12 +353,17 @@ customers = prefs.getString("customers", "");
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);
-        button.setTextSize(12);
-        button.setTextColor(Color.WHITE);
-        button.setBackground(shape(Color.rgb(27, 52, 91), gold));
+        button.setTextSize(13);
+        button.setTypeface(null, Typeface.BOLD);
+        button.setTextColor(gold);
+        button.setPadding(dp(5), dp(5), dp(5), dp(5));
+        button.setBackground(shape(Color.rgb(20, 47, 91), gold));
+        button.setElevation(dp(4));
+
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            0, dp(52), 1);
-        params.setMargins(dp(3), dp(3), dp(3), dp(3));
+            0, dp(60), 1
+        );
+        params.setMargins(dp(4), dp(4), dp(4), dp(4));
         row.addView(button, params);
         button.setOnClickListener(listener);
     }
