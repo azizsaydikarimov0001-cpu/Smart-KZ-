@@ -272,6 +272,7 @@ customers = prefs.getString("customers", "");
 
         String[][] sections = {
             {"🏠  Bosh sahifa", "Bosh sahifa"},
+            {"👤  Profil", "Profil"},
             {"👥  Mijozlar", "Mijozlar"},
             {"📦  Buyurtmalar", "Buyurtmalar"},
             {"💰  Daromad va xarajat", "Daromad va xarajat"},
@@ -333,6 +334,9 @@ customers = prefs.getString("customers", "");
             buildScreen();
             refresh();
 
+        } else if (selected.equals("Profil")) {
+            showProfile();
+
         } else if (selected.equals("Mijozlar")) {
             showCustomers();
 
@@ -376,6 +380,50 @@ customers = prefs.getString("customers", "");
                 .setPositiveButton("Yopish", null)
                 .show();
         }
+    }
+
+
+    private void showProfile() {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(18), dp(8), dp(18), dp(8));
+
+        EditText name = new EditText(this);
+        name.setHint("Ism va familiya");
+        name.setText(prefs.getString("profile_name", ""));
+        form.addView(name);
+
+        EditText phone = new EditText(this);
+        phone.setHint("Telefon raqami");
+        phone.setInputType(3);
+        phone.setText(prefs.getString("profile_phone", ""));
+        form.addView(phone);
+
+        EditText business = new EditText(this);
+        business.setHint("Biznes nomi");
+        business.setText(prefs.getString("profile_business", ""));
+        form.addView(business);
+
+        EditText profession = new EditText(this);
+        profession.setHint("Kasb turi");
+        profession.setText(prefs.getString("profile_profession", ""));
+        form.addView(profession);
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("👤 SMART.KZ profili")
+            .setView(form)
+            .setPositiveButton("Saqlash", (dialog, which) -> {
+                prefs.edit()
+                    .putString("profile_name", name.getText().toString().trim())
+                    .putString("profile_phone", phone.getText().toString().trim())
+                    .putString("profile_business", business.getText().toString().trim())
+                    .putString("profile_profession", profession.getText().toString().trim())
+                    .apply();
+
+                Toast.makeText(this, "Profil saqlandi!", Toast.LENGTH_SHORT).show();
+            })
+            .setNegativeButton("Bekor qilish", null)
+            .show();
     }
 
     private void showCustomers() {
