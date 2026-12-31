@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
     private double income = 0, expense = 0, debt = 0;
     private String records = "";
     private String customers = "";
+    private String orders = "";
 
     private final int navy = Color.rgb(16,42,80);
     private final int blue = Color.rgb(23,59,112);
@@ -45,6 +46,7 @@ public class MainActivity extends Activity {
         debt = Double.longBitsToDouble(prefs.getLong("debt", Double.doubleToLongBits(0)));
         records = prefs.getString("records", "");
 customers = prefs.getString("customers", "");
+        orders = prefs.getString("orders", "");
 
         buildScreen();
         refresh();
@@ -206,6 +208,7 @@ customers = prefs.getString("customers", "");
             "Daromad va xarajat",
             "Qarz daftari",
             "Mijozlar",
+            "Buyurtmalar",
             "Ovozli yordamchi",
             "Sozlamalar",
             "Ilova haqida"
@@ -224,6 +227,8 @@ customers = prefs.getString("customers", "");
 
             } else if (selected.equals("Mijozlar")) {
                 showCustomers();
+            } else if (selected.equals("Buyurtmalar")) {
+                showOrders();
             } else if (selected.equals("Ovozli yordamchi")) {
                 startVoice();
 
@@ -439,6 +444,145 @@ customers = prefs.getString("customers", "");
                 showCustomers();
             })
             .setNegativeButton("Bekor qilish", null)
+            .show();
+    }
+
+
+    private void showOrders() {
+        if (orders == null || orders.trim().isEmpty()) {
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Buyurtmalar")
+                .setMessage("Hozircha buyurtmalar yo‘q.")
+                .setPositiveButton("＋ Yangi buyurtma",
+                    (d, w) -> addOrder())
+                .setNegativeButton("Yopish", null)
+                .show();
+            return;
+        }
+
+        String[] list = orders.split("\n");
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Buyurtmalar ro‘yxati")
+            .setItems(list, (d, which) -> orderActions(which, list))
+            .setPositiveButton("＋ Yangi buyurtma",
+                (d, w) -> addOrder())
+            .setNegativeButton("Yopish", null)
+            .show();
+    }
+
+    private void addOrder() {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(10), dp(20), dp(5));
+
+        EditText customer = new EditText(this);
+        customer.setHint("Mijoz ismi");
+        customer.setSingleLine(true);
+        form.addView(customer);
+
+        EditText title = new EditText(this);
+        title.setHint("Buyurtma nomi");
+        title.setSingleLine(true);
+        form.addView(title);
+
+        EditText price = new EditText(this);
+        price.setHint("Narxi (₸)");
+        price.setInputType(8194);
+        price.setSingleLine(true);
+        form.addView(price);
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Yangi buyurtma")
+            .setView(form)
+            .setPositiveButton("Saqlash", (d, w) -> {
+                String c = customer.getText().toString().trim();
+                String t = title.getText().toString().trim();
+                String amount = price.getText().toString().trim();
+
+                if (c.isEmpty() || t.isEmpty() || amount.isEmpty()) {
+                    Toast.makeText(this,
+                        "Barcha maydonlarni to‘ldiring",
+                        Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                try {
+                    double value = Double.parseDouble(
+                        amount.replace(",", "."));
+                    if (value < 0) throw new NumberFormatException();
+                } catch (NumberFormatException e) {
+                    Toast.makeText(this,
+                        "Narxni to‘g‘ri kiriting",
+                        Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                String entry = c + " | " + t + " | " + amount +
+                    " ₸ | Yangi";
+
+                orders = entry +
+                    (orders.isEmpty() ? "" : "\n" + orders);
+
+                prefs.edit().putString("orders", orders).apply();
+
+                Toast.makeText(this,
+                    "Buyurtma saqlandi",
+                    Toast.LENGTH_SHORT).show();
+                showOrders();
+            })
+            .setNegativeButton("Bekor qilish", null)
+            .show();
+    }
+
+    private void orderActions(int index, String[] list) {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Buyurtma")
+            .setMessage(list[index])
+            .setItems(new String[]{
+                "Holatini o‘zgartirish",
+                "O‘chirish"
+            }, (d, which) -> {
+                if (which == 0) {
+                    String[] parts = list[index].split(" \\| ", 4);
+                    if (parts.length < 4) return;
+
+                    String[] statuses = {
+                        "Yangi", "Bajarilmoqda", "Tayyor", "Topshirildi"
+                    };
+                    int current = 0;
+                    for (int i = 0; i < statuses.length; i++) {
+                        if (parts[3].equals(statuses[i])) current = i;
+                    }
+
+                    parts[3] = statuses[(current + 1) % statuses.length];
+                    list[index] = String.join(" | ", parts);
+                    orders = String.join("\n",
+                        java.util.Arrays.asList(list));
+                    prefs.edit().putString("orders", orders).apply();
+
+                    Toast.makeText(this,
+                        "Holat: " + parts[3],
+                        Toast.LENGTH_SHORT).show();
+                    showOrders();
+                } else {
+                    new android.app.AlertDialog.Builder(this)
+                        .setTitle("Buyurtmani o‘chirish")
+                        .setMessage("Haqiqatan ham o‘chirmoqchimisiz?")
+                        .setPositiveButton("O‘chirish", (dialog, w) -> {
+                            java.util.ArrayList<String> updated =
+                                new java.util.ArrayList<>(
+                                    java.util.Arrays.asList(list));
+                            updated.remove(index);
+                            orders = String.join("\n", updated);
+                            prefs.edit().putString("orders", orders).apply();
+                            showOrders();
+                        })
+                        .setNegativeButton("Bekor qilish", null)
+                        .show();
+                }
+            })
+            .setNegativeButton("Orqaga",
+                (d, w) -> showOrders())
             .show();
     }
 
