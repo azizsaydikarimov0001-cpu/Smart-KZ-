@@ -270,21 +270,30 @@ customers = prefs.getString("customers", "");
         panel.addView(subtitle);
         addDrawerSpace(panel, 18);
 
-        String[][] sections = {
-            {"🏠  Bosh sahifa", "Bosh sahifa"},
-            {"👤  Profil", "Profil"},
-            {"👥  Mijozlar", "Mijozlar"},
-            {"📦  Buyurtmalar", "Buyurtmalar"},
-            {"💰  Daromad va xarajat", "Daromad va xarajat"},
-            {"📒  Qarz daftari", "Qarz daftari"},
-            {"🔔  Eslatmalar", "Eslatmalar"},
-            {"📝  Zametkalar", "Zametkalar"},
-            {"📊  Hisobotlar", "Hisobotlar"},
-            {"👨‍💼  Xodimlar", "Xodimlar"},
-            {"🎙  Ovozli yordamchi", "Ovozli yordamchi"},
-            {"⚙️  Sozlamalar", "Sozlamalar"},
-            {"ℹ️  Ilova haqida", "Ilova haqida"}
-        };
+        String lang = prefs.getString("language", "uz");
+
+        String[] uz = {"Bosh sahifa", "Profil", "Mijozlar", "Buyurtmalar",
+            "Daromad va xarajat", "Qarz daftari", "Eslatmalar", "Zametkalar",
+            "Hisobotlar", "Xodimlar", "Ovozli yordamchi", "Sozlamalar", "Ilova haqida"};
+
+        String[] ru = {"Главная", "Профиль", "Клиенты", "Заказы",
+            "Доходы и расходы", "Долги", "Напоминания", "Заметки",
+            "Отчёты", "Сотрудники", "Голосовой помощник", "Настройки", "О приложении"};
+
+        String[] kk = {"Басты бет", "Профиль", "Клиенттер", "Тапсырыстар",
+            "Кірістер мен шығыстар", "Қарыз дәптері", "Еске салғыштар", "Жазбалар",
+            "Есептер", "Қызметкерлер", "Дауыстық көмекші", "Баптаулар", "Қолданба туралы"};
+
+        String[] icons = {"🏠", "👤", "👥", "📦", "💰", "📒", "🔔",
+            "📝", "📊", "👨‍💼", "🎙", "⚙️", "ℹ️"};
+
+        String[] translated = lang.equals("ru") ? ru : lang.equals("kk") ? kk : uz;
+        String[][] sections = new String[translated.length][2];
+
+        for (int i = 0; i < translated.length; i++) {
+            sections[i][0] = icons[i] + "  " + translated[i];
+            sections[i][1] = uz[i];
+        }
 
         for (String[] section : sections) {
             TextView item = text(section[0], 15, navy, true);
@@ -421,109 +430,130 @@ customers = prefs.getString("customers", "");
     }
 
     private void showProfile() {
+        String lang = prefs.getString("language", "uz");
+        boolean ru = lang.equals("ru");
+        boolean kk = lang.equals("kk");
+
+        String nameHint = ru ? "Имя и фамилия" : kk ? "Аты-жөні" : "Ism va familiya";
+        String phoneHint = ru ? "Номер телефона" : kk ? "Телефон нөмірі" : "Telefon raqami";
+        String businessHint = ru ? "Название бизнеса" : kk ? "Бизнес атауы" : "Biznes nomi";
+        String professionHint = ru ? "Профессия" : kk ? "Мамандық" : "Kasb turi";
+        String save = ru ? "Сохранить" : kk ? "Сақтау" : "Saqlash";
+        String cancel = ru ? "Отмена" : kk ? "Болдырмау" : "Bekor qilish";
+        String saved = ru ? "Профиль сохранён!" : kk ? "Профиль сақталды!" : "Profil saqlandi!";
+
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(18), dp(8), dp(18), dp(8));
 
         EditText name = new EditText(this);
-        name.setHint("Ism va familiya");
+        name.setHint(nameHint);
         name.setText(prefs.getString("profile_name", ""));
         form.addView(name);
 
         EditText phone = new EditText(this);
-        phone.setHint("Telefon raqami");
+        phone.setHint(phoneHint);
         phone.setInputType(3);
         phone.setText(prefs.getString("profile_phone", ""));
         form.addView(phone);
 
         EditText business = new EditText(this);
-        business.setHint("Biznes nomi");
+        business.setHint(businessHint);
         business.setText(prefs.getString("profile_business", ""));
         form.addView(business);
 
         EditText profession = new EditText(this);
-        profession.setHint("Kasb turi");
+        profession.setHint(professionHint);
         profession.setText(prefs.getString("profile_profession", ""));
         form.addView(profession);
 
         new android.app.AlertDialog.Builder(this)
-            .setTitle("👤 SMART.KZ profili")
+            .setTitle("👤 SMART.KZ")
             .setView(form)
-            .setPositiveButton("Saqlash", (dialog, which) -> {
+            .setPositiveButton(save, (dialog, which) -> {
                 prefs.edit()
                     .putString("profile_name", name.getText().toString().trim())
                     .putString("profile_phone", phone.getText().toString().trim())
                     .putString("profile_business", business.getText().toString().trim())
                     .putString("profile_profession", profession.getText().toString().trim())
                     .apply();
-
-                Toast.makeText(this, "Profil saqlandi!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, saved, Toast.LENGTH_SHORT).show();
             })
-            .setNegativeButton("Bekor qilish", null)
+            .setNegativeButton(cancel, null)
             .show();
     }
 
     private void showCustomers() {
+        String lang = prefs.getString("language", "uz");
+        boolean ru = lang.equals("ru");
+        boolean kk = lang.equals("kk");
+
+        String title = ru ? "Список клиентов" : kk ? "Клиенттер тізімі" : "Mijozlar ro‘yxati";
+        String empty = ru ? "Пока нет клиентов." : kk ? "Әзірге клиенттер жоқ." : "Hozircha mijozlar yo‘q.";
+        String add = ru ? "＋ Добавить клиента" : kk ? "＋ Клиент қосу" : "＋ Mijoz qo‘shish";
+        String close = ru ? "Закрыть" : kk ? "Жабу" : "Yopish";
+
         if (customers == null || customers.trim().isEmpty()) {
             new android.app.AlertDialog.Builder(this)
-                .setTitle("Mijozlar ro‘yxati")
-                .setMessage("Hozircha mijozlar yo‘q.")
-                .setPositiveButton("＋ Mijoz qo‘shish",
-                    (dialog, which) -> showAddCustomer())
-                .setNegativeButton("Yopish", null)
+                .setTitle(title)
+                .setMessage(empty)
+                .setPositiveButton(add, (dialog, which) -> showAddCustomer())
+                .setNegativeButton(close, null)
                 .show();
             return;
         }
 
-        String[] list = customers.split("\n");
+        String[] list = customers.split("\\n");
 
         new android.app.AlertDialog.Builder(this)
-            .setTitle("Mijozlar ro‘yxati")
-            .setItems(list, (dialog, which) ->
-                showCustomerActions(which, list))
-            .setPositiveButton("＋ Mijoz qo‘shish",
-                (dialog, which) -> showAddCustomer())
-            .setNegativeButton("Yopish", null)
+            .setTitle(title)
+            .setItems(list, (dialog, which) -> showCustomerActions(which, list))
+            .setPositiveButton(add, (dialog, which) -> showAddCustomer())
+            .setNegativeButton(close, null)
             .show();
     }
 
     private void showCustomerActions(int index, String[] list) {
-        String customerName = list[index].split(" \\| ", 2)[0].trim();
+        String lang = prefs.getString("language", "uz");
+        boolean ru = lang.equals("ru");
+        boolean kk = lang.equals("kk");
+
+        String customerName = list[index].split(" \\\\| ", 2)[0].trim();
+
+        String finance = ru ? "💰 Финансовая история" : kk ? "💰 Қаржылық тарих" : "💰 Moliyaviy tarix";
+        String edit = ru ? "✏️ Изменить" : kk ? "✏️ Өңдеу" : "✏️ Tahrirlash";
+        String delete = ru ? "🗑 Удалить" : kk ? "🗑 Өшіру" : "🗑 O‘chirish";
+        String deleteTitle = ru ? "Удалить клиента" : kk ? "Клиентті өшіру" : "Mijozni o‘chirish";
+        String confirm = ru ? "Вы действительно хотите удалить?" : kk ? "Шынымен өшіргіңіз келе ме?" : "Haqiqatan ham o‘chirmoqchimisiz?";
+        String deleted = ru ? "Клиент удалён" : kk ? "Клиент өшірілді" : "Mijoz o‘chirildi";
+        String cancel = ru ? "Отмена" : kk ? "Болдырмау" : "Bekor qilish";
+        String back = ru ? "Назад" : kk ? "Артқа" : "Orqaga";
 
         new android.app.AlertDialog.Builder(this)
             .setTitle(customerName)
-            .setItems(new String[]{
-                "💰 Moliyaviy tarix",
-                "✏️ Tahrirlash",
-                "🗑 O‘chirish"
-            }, (dialog, which) -> {
+            .setItems(new String[]{finance, edit, delete}, (dialog, which) -> {
                 if (which == 0) {
                     showCustomerFinance(customerName);
                 } else if (which == 1) {
                     editCustomer(index, list);
                 } else {
                     new android.app.AlertDialog.Builder(this)
-                        .setTitle("Mijozni o‘chirish")
-                        .setMessage("Haqiqatan ham o‘chirmoqchimisiz?")
-                        .setPositiveButton("O‘chirish", (d, w) -> {
+                        .setTitle(deleteTitle)
+                        .setMessage(confirm)
+                        .setPositiveButton(delete, (d, w) -> {
                             java.util.ArrayList<String> updated =
-                                new java.util.ArrayList<>(
-                                    java.util.Arrays.asList(list));
+                                new java.util.ArrayList<>(java.util.Arrays.asList(list));
                             updated.remove(index);
-                            customers = String.join("\n", updated);
-                            prefs.edit()
-                                .putString("customers", customers)
-                                .apply();
-                            Toast.makeText(this, "Mijoz o‘chirildi",
-                                Toast.LENGTH_SHORT).show();
+                            customers = String.join("\\n", updated);
+                            prefs.edit().putString("customers", customers).apply();
+                            Toast.makeText(this, deleted, Toast.LENGTH_SHORT).show();
                             showCustomers();
                         })
-                        .setNegativeButton("Bekor qilish", null)
+                        .setNegativeButton(cancel, null)
                         .show();
                 }
             })
-            .setNegativeButton("Orqaga",
-                (dialog, which) -> showCustomers())
+            .setNegativeButton(back, (dialog, which) -> showCustomers())
             .show();
     }
 
