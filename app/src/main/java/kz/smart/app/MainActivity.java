@@ -570,21 +570,20 @@ customers = prefs.getString("customers", "");
     }
 
     private void orderActions(int index, String[] list) {
-        String[] parts = list[index].split(" \\| ", -1);
-
-        if (parts.length < 4) return;
-
+        final String[] parts = list[index].split(" \\| ", -1);
         String details = list[index];
-        try {
-            double total = Double.parseDouble(
-                parts[2].replace(" ₸", "").trim().replace(",", "."));
-            double paid = parts.length >= 5
-                ? Double.parseDouble(parts[3].replace(" ₸", "").trim().replace(",", "."))
-                : 0;
 
-            details += "\nJami narx: " + total + " ₸";
-            details += "\nTo‘langan: " + paid + " ₸";
-            details += "\nQolgan qarz: " + (total - paid) + " ₸";
+        try {
+            if (parts.length >= 4) {
+                double total = Double.parseDouble(
+                    parts[2].replace(" ₸", "").trim().replace(",", "."));
+                double paid = parts.length >= 5
+                    ? Double.parseDouble(parts[3].replace(" ₸", "").trim().replace(",", "."))
+                    : 0;
+                details += "\nJami narx: " + total + " ₸";
+                details += "\nTo‘langan: " + paid + " ₸";
+                details += "\nQolgan qarz: " + (total - paid) + " ₸";
+            }
         } catch (Exception ignored) { }
 
         new android.app.AlertDialog.Builder(this)
@@ -604,19 +603,21 @@ customers = prefs.getString("customers", "");
                             ? Double.parseDouble(parts[3].replace(" ₸", "").trim().replace(",", "."))
                             : 0;
 
+                        final String[] record;
                         if (parts.length == 4) {
-                            parts = new String[]{
+                            record = new String[]{
                                 parts[0], parts[1], parts[2],
                                 "0 ₸", parts[3], "-"
                             };
                         } else if (parts.length == 5) {
-                            parts = new String[]{
+                            record = new String[]{
                                 parts[0], parts[1], parts[2],
                                 parts[3], parts[4], "-"
                             };
+                        } else {
+                            record = parts.clone();
                         }
 
-                        final String[] record = parts;
                         EditText amountInput = new EditText(this);
                         amountInput.setHint("To‘lov summasi (₸)");
                         amountInput.setInputType(8194);
@@ -644,7 +645,7 @@ customers = prefs.getString("customers", "");
                                     ).format(new java.util.Date());
 
                                     String history = record[5].equals("-")
-                                        ? "" : record[5] + "\n";
+                                        ? "" : record[5] + "; ";
 
                                     record[5] = history + date + " — " + amount + " ₸";
 
