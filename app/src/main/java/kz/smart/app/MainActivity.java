@@ -982,7 +982,6 @@ customers = prefs.getString("customers", "");
 
         new android.app.AlertDialog.Builder(this)
             .setTitle("Buyurtma ma’lumotlari")
-            .setMessage(details)
             .setItems(new String[]{
                 "✏️ Buyurtmani tahrirlash",
                 "💰 To‘lov qo‘shish",
