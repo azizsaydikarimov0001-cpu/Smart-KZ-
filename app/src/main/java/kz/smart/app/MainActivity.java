@@ -608,29 +608,121 @@ customers = prefs.getString("customers", "");
         boolean ru = lang.equals("ru");
         boolean kk = lang.equals("kk");
 
-        String title = ru ? "Список клиентов" : kk ? "Клиенттер тізімі" : "Mijozlar ro‘yxati";
-        String empty = ru ? "Пока нет клиентов." : kk ? "Әзірге клиенттер жоқ." : "Hozircha mijozlar yo‘q.";
-        String add = ru ? "＋ Добавить клиента" : kk ? "＋ Клиент қосу" : "＋ Mijoz qo‘shish";
-        String close = ru ? "Закрыть" : kk ? "Жабу" : "Yopish";
+        String title = ru ? "Мои клиенты" :
+            kk ? "Менің клиенттерім" : "Mening mijozlarim";
+        String add = ru ? "＋ Добавить клиента" :
+            kk ? "＋ Клиент қосу" : "＋ Mijoz qo‘shish";
+        String close = ru ? "Закрыть" :
+            kk ? "Жабу" : "Yopish";
+        String empty = ru ? "Пока нет клиентов" :
+            kk ? "Әзірге клиенттер жоқ" : "Hozircha mijozlar yo‘q";
 
-        if (customers == null || customers.trim().isEmpty()) {
-            new android.app.AlertDialog.Builder(this)
-                .setTitle(title)
-                .setMessage(empty)
-                .setPositiveButton(add, (dialog, which) -> showAddCustomer())
-                .setNegativeButton(close, null)
-                .show();
-            return;
+        String[] list = (customers == null || customers.trim().isEmpty())
+            ? new String[0] : customers.split("\\n");
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(18), dp(12), dp(18), dp(12));
+        content.setBackgroundColor(Color.rgb(7, 19, 43));
+
+        TextView heading = text(title, 23, Color.WHITE, true);
+        content.addView(heading);
+
+        TextView subtitle = text(
+            ru ? "Всего клиентов: " + list.length :
+            kk ? "Барлық клиенттер: " + list.length :
+            "Jami mijozlar: " + list.length,
+            13, gold, false
+        );
+        subtitle.setPadding(0, dp(6), 0, dp(16));
+        content.addView(subtitle);
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout items = new LinearLayout(this);
+        items.setOrientation(LinearLayout.VERTICAL);
+
+        if (list.length == 0) {
+            TextView emptyText = text(empty, 15,
+                Color.rgb(190, 202, 222), false);
+            emptyText.setGravity(Gravity.CENTER);
+            emptyText.setPadding(dp(12), dp(30), dp(12), dp(30));
+            emptyText.setBackground(shape(Color.rgb(16, 39, 79), gold));
+            items.addView(emptyText);
         }
 
-        String[] list = customers.split("\\n");
+        for (int i = 0; i < list.length; i++) {
+            final int index = i;
+            String[] parts = list[i].split(" \\| ", -1);
+            String name = parts.length > 0 ? parts[0].trim() : list[i];
 
-        new android.app.AlertDialog.Builder(this)
-            .setTitle(title)
-            .setItems(list, (dialog, which) -> showCustomerActions(which, list))
-            .setPositiveButton(add, (dialog, which) -> showAddCustomer())
-            .setNegativeButton(close, null)
-            .show();
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(15), dp(15), dp(12), dp(15));
+            card.setBackground(shape(Color.rgb(16, 39, 79), gold));
+            card.setElevation(dp(3));
+
+            LinearLayout.LayoutParams cardParams =
+                new LinearLayout.LayoutParams(-1, -2);
+            cardParams.setMargins(0, 0, 0, dp(10));
+            items.addView(card, cardParams);
+
+            TextView avatar = text("👤", 25, gold, true);
+            avatar.setPadding(0, 0, dp(13), 0);
+            card.addView(avatar);
+
+            LinearLayout info = new LinearLayout(this);
+            info.setOrientation(LinearLayout.VERTICAL);
+            info.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+
+            info.addView(text(name, 16, Color.WHITE, true));
+
+            if (parts.length > 1) {
+                TextView detail = text(list[i].substring(
+                    list[i].indexOf(" | ") + 3),
+                    11, Color.rgb(185, 199, 220), false);
+                detail.setPadding(0, dp(5), 0, 0);
+                info.addView(detail);
+            }
+
+            card.addView(info);
+            card.addView(text("›", 28, gold, true));
+
+            card.setOnClickListener(v -> {
+                showCustomerActions(index, list);
+            });
+        }
+
+        scroll.addView(items);
+        content.addView(scroll, new LinearLayout.LayoutParams(
+            -1, dp(350)
+        ));
+
+        Button addButton = new Button(this);
+        addButton.setText(add);
+        addButton.setAllCaps(false);
+        addButton.setTextSize(15);
+        addButton.setTypeface(null, Typeface.BOLD);
+        addButton.setTextColor(Color.rgb(7, 19, 43));
+        addButton.setBackground(shape(gold, 0));
+
+        LinearLayout.LayoutParams addParams =
+            new LinearLayout.LayoutParams(-1, dp(54));
+        addParams.setMargins(0, dp(14), 0, 0);
+        content.addView(addButton, addParams);
+
+        android.app.AlertDialog dialog =
+            new android.app.AlertDialog.Builder(this)
+                .setView(content)
+                .setNegativeButton(close, null)
+                .create();
+
+        addButton.setOnClickListener(v -> {
+            dialog.dismiss();
+            showAddCustomer();
+        });
+
+        dialog.show();
     }
 
     private void showCustomerActions(int index, String[] list) {
@@ -888,32 +980,128 @@ customers = prefs.getString("customers", "");
 
 
     private void showOrders() {
-        if (orders == null || orders.trim().isEmpty()) {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(18), dp(14), dp(18), dp(14));
+        container.setBackgroundColor(Color.rgb(10, 20, 42));
+
+        TextView heading = text("📦  BUYURTMALAR", 21,
+            Color.WHITE, true);
+        container.addView(heading);
+
+        String[] list = orders == null || orders.trim().isEmpty()
+            ? new String[0] : orders.split("\n");
+
+        TextView count = text("Jami buyurtmalar: " + list.length,
+            14, Color.rgb(220, 180, 90), true);
+        count.setPadding(0, dp(8), 0, dp(14));
+        container.addView(count);
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout cards = new LinearLayout(this);
+        cards.setOrientation(LinearLayout.VERTICAL);
+
+        if (list.length == 0) {
+            TextView empty = text("Hozircha buyurtmalar yo‘q.",
+                15, Color.LTGRAY, false);
+            empty.setPadding(dp(14), dp(20), dp(14), dp(20));
+            empty.setBackground(shape(Color.rgb(22, 36, 65),
+                Color.rgb(190, 150, 65)));
+            cards.addView(empty);
+        }
+
+        for (int i = 0; i < list.length; i++) {
+            final int index = i;
+            String[] parts = list[i].split(" \\| ", -1);
+
+            String customer = parts.length > 0 ? parts[0] : "";
+            String title = parts.length > 1 ? parts[1] : "";
+            String total = parts.length > 2 ? parts[2] : "0 ₸";
+            String paid = parts.length > 4 ? parts[3] : "0 ₸";
+            String status = parts.length > 4 ? parts[4] :
+                parts.length > 3 ? parts[3] : "Yangi";
+
+            double remaining = 0;
+            try {
+                double a = Double.parseDouble(total.replace(" ₸", "")
+                    .trim().replace(",", "."));
+                double b = Double.parseDouble(paid.replace(" ₸", "")
+                    .trim().replace(",", "."));
+                remaining = a - b;
+            } catch (Exception ignored) { }
+
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(15), dp(13), dp(15), dp(13));
+            card.setBackground(shape(Color.rgb(22, 36, 65),
+                Color.rgb(205, 165, 75)));
+
+            TextView name = text("👤  " + customer, 16,
+                Color.WHITE, true);
+            card.addView(name);
+
+            TextView item = text("📦  " + title, 14,
+                Color.LTGRAY, false);
+            item.setPadding(0, dp(7), 0, dp(7));
+            card.addView(item);
+
+            card.addView(text("Jami: " + total +
+                "    To‘langan: " + paid, 13,
+                Color.rgb(230, 195, 120), true));
+
+            TextView debtView = text("Qolgan: " +
+                String.format(java.util.Locale.getDefault(),
+                    "%.2f ₸", remaining), 14,
+                Color.WHITE, true);
+            debtView.setPadding(0, dp(6), 0, dp(6));
+            card.addView(debtView);
+
+            card.addView(text("Holati: " + status, 13,
+                Color.rgb(220, 180, 90), true));
+
+            card.setOnClickListener(v -> orderActions(index, list));
+
+            LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(
+                    -1, -2);
+            params.bottomMargin = dp(12);
+            cards.addView(card, params);
+        }
+
+        scroll.addView(cards);
+        container.addView(scroll, new LinearLayout.LayoutParams(
+            -1, 0, 1));
+
+        android.app.AlertDialog dialog =
             new android.app.AlertDialog.Builder(this)
-                .setTitle("Buyurtmalar")
-                .setMessage("Hozircha buyurtmalar yo‘q.")
+                .setView(container)
                 .setPositiveButton("＋ Yangi buyurtma",
                     (d, w) -> addOrder())
                 .setNegativeButton("Yopish", null)
-                .show();
-            return;
-        }
+                .create();
 
-        String[] list = orders.split("\n");
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("Buyurtmalar ro‘yxati")
-            .setItems(list, (d, which) -> orderActions(which, list))
-            .setPositiveButton("＋ Yangi buyurtma",
-                (d, w) -> addOrder())
-            .setNegativeButton("Yopish", null)
-            .show();
+        dialog.show();
+        dialog.getWindow().setBackgroundDrawableResource(
+            android.R.color.transparent);
+        dialog.getWindow().setLayout(
+            (int)(getResources().getDisplayMetrics().widthPixels * 0.94),
+            (int)(getResources().getDisplayMetrics().heightPixels * 0.82));
     }
-
 
     private void addOrder() {
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(20), dp(10), dp(20), dp(5));
+        form.setPadding(dp(20), dp(16), dp(20), dp(12));
+        form.setBackgroundColor(Color.rgb(10, 20, 42));
+
+        TextView heading = text("✦  YANGI BUYURTMA", 19,
+            Color.rgb(225, 185, 95), true);
+        form.addView(heading);
+
+        TextView subtitle = text("Buyurtma ma’lumotlarini kiriting",
+            13, Color.LTGRAY, false);
+        subtitle.setPadding(0, dp(6), 0, dp(12));
+        form.addView(subtitle);
 
         android.widget.AutoCompleteTextView customer =
             new android.widget.AutoCompleteTextView(this);
@@ -935,17 +1123,24 @@ customers = prefs.getString("customers", "");
                 android.R.layout.simple_dropdown_item_1line, names);
         customer.setAdapter(adapter);
         customer.setThreshold(1);
+        customer.setPadding(dp(12), dp(10), dp(12), dp(10));
+        customer.setBackground(shape(Color.rgb(22, 36, 65),
+            Color.rgb(205, 165, 75)));
+        customer.setTextColor(Color.WHITE);
+        customer.setHintTextColor(Color.LTGRAY);
         form.addView(customer);
 
         EditText title = new EditText(this);
         title.setHint("Buyurtma nomi");
         title.setSingleLine(true);
+        styleOrderInput(title);
         form.addView(title);
 
         EditText price = new EditText(this);
         price.setHint("Umumiy narxi (₸)");
         price.setInputType(8194);
         price.setSingleLine(true);
+        styleOrderInput(price);
         form.addView(price);
 
         EditText paid = new EditText(this);
@@ -953,59 +1148,79 @@ customers = prefs.getString("customers", "");
         paid.setInputType(8194);
         paid.setSingleLine(true);
         paid.setText("0");
+        styleOrderInput(paid);
         form.addView(paid);
 
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("Yangi buyurtma")
-            .setView(form)
-            .setPositiveButton("Saqlash", (d, w) -> {
-                String c = customer.getText().toString().trim();
-                String t = title.getText().toString().trim();
-                String priceText = price.getText().toString().trim();
-                String paidText = paid.getText().toString().trim();
+        android.app.AlertDialog dialog =
+            new android.app.AlertDialog.Builder(this)
+                .setView(form)
+                .setPositiveButton("Saqlash", (d, w) -> {
+                    String c = customer.getText().toString().trim();
+                    String t = title.getText().toString().trim();
+                    String priceText = price.getText().toString().trim();
+                    String paidText = paid.getText().toString().trim();
 
-                if (c.isEmpty() || t.isEmpty() || priceText.isEmpty()
-                        || paidText.isEmpty()) {
-                    Toast.makeText(this,
-                        "Barcha maydonlarni to‘ldiring",
-                        Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                try {
-                    double total = Double.parseDouble(
-                        priceText.replace(",", "."));
-                    double advance = Double.parseDouble(
-                        paidText.replace(",", "."));
-
-                    if (total < 0 || advance < 0 || advance > total) {
-                        throw new NumberFormatException();
+                    if (c.isEmpty() || t.isEmpty() ||
+                        priceText.isEmpty() || paidText.isEmpty()) {
+                        Toast.makeText(this,
+                            "Barcha maydonlarni to‘ldiring",
+                            Toast.LENGTH_SHORT).show();
+                        return;
                     }
 
-                    String entry = c + " | " + t + " | " +
-                        priceText + " ₸ | " + paidText +
-                        " ₸ | Yangi | -";
+                    try {
+                        double total = Double.parseDouble(
+                            priceText.replace(",", "."));
+                        double advance = Double.parseDouble(
+                            paidText.replace(",", "."));
 
-                    orders = entry +
-                        (orders.isEmpty() ? "" : "\n" + orders);
+                        if (total <= 0 || advance < 0 ||
+                            advance > total) {
+                            throw new NumberFormatException();
+                        }
 
-                    prefs.edit().putString("orders", orders).apply();
+                        String entry = c + " | " + t + " | " +
+                            priceText + " ₸ | " + paidText +
+                            " ₸ | Yangi | -";
 
-                    Toast.makeText(this,
-                        "Buyurtma saqlandi. Qolgan to‘lov: " +
-                        (total - advance) + " ₸",
-                        Toast.LENGTH_LONG).show();
+                        orders = entry +
+                            (orders == null || orders.isEmpty()
+                                ? "" : "\n" + orders);
 
-                    showOrders();
+                        prefs.edit().putString("orders", orders).apply();
 
-                } catch (NumberFormatException e) {
-                    Toast.makeText(this,
-                        "Narx va to‘lovni to‘g‘ri kiriting. To‘lov narxdan oshmasin.",
-                        Toast.LENGTH_LONG).show();
-                }
-            })
-            .setNegativeButton("Bekor qilish", null)
-            .show();
+                        Toast.makeText(this,
+                            "Buyurtma saqlandi. Qolgan to‘lov: " +
+                            (total - advance) + " ₸",
+                            Toast.LENGTH_LONG).show();
+
+                        showOrders();
+
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(this,
+                            "Narx va to‘lovni to‘g‘ri kiriting. To‘lov narxdan oshmasin.",
+                            Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("Bekor qilish", null)
+                .create();
+
+        dialog.show();
+        dialog.getWindow().setBackgroundDrawableResource(
+            android.R.color.transparent);
+    }
+
+    private void styleOrderInput(EditText input) {
+        input.setTextColor(Color.WHITE);
+        input.setHintTextColor(Color.LTGRAY);
+        input.setPadding(dp(12), dp(10), dp(12), dp(10));
+        input.setBackground(shape(Color.rgb(22, 36, 65),
+            Color.rgb(205, 165, 75)));
+
+        LinearLayout.LayoutParams params =
+            new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(12);
+        input.setLayoutParams(params);
     }
 
     private void orderActions(int index, String[] list) {
@@ -1059,14 +1274,31 @@ customers = prefs.getString("customers", "");
                             record = parts.clone();
                         }
 
+                        LinearLayout paymentForm = new LinearLayout(this);
+                        paymentForm.setOrientation(LinearLayout.VERTICAL);
+                        paymentForm.setPadding(dp(20), dp(16), dp(20), dp(12));
+                        paymentForm.setBackgroundColor(Color.rgb(10, 20, 42));
+
+                        TextView paymentHeading = text("💰  TO‘LOV QO‘SHISH",
+                            19, Color.rgb(225, 185, 95), true);
+                        paymentForm.addView(paymentHeading);
+
+                        TextView remainingView = text(
+                            "Qolgan qarz: " + (total - paid) + " ₸",
+                            16, Color.WHITE, true);
+                        remainingView.setPadding(0, dp(12), 0, dp(12));
+                        paymentForm.addView(remainingView);
+
                         EditText amountInput = new EditText(this);
                         amountInput.setHint("To‘lov summasi (₸)");
                         amountInput.setInputType(8194);
+                        amountInput.setSingleLine(true);
+                        styleOrderInput(amountInput);
+                        paymentForm.addView(amountInput);
 
-                        new android.app.AlertDialog.Builder(this)
-                            .setTitle("To‘lov qo‘shish")
-                            .setMessage("Qolgan qarz: " + (total - paid) + " ₸")
-                            .setView(amountInput)
+                        android.app.AlertDialog paymentDialog =
+                            new android.app.AlertDialog.Builder(this)
+                            .setView(paymentForm)
                             .setPositiveButton("Saqlash", (dialog, w) -> {
                                 try {
                                     double amount = Double.parseDouble(
@@ -1108,7 +1340,11 @@ customers = prefs.getString("customers", "");
                                 }
                             })
                             .setNegativeButton("Bekor qilish", null)
-                            .show();
+                            .create();
+
+                        paymentDialog.show();
+                        paymentDialog.getWindow().setBackgroundDrawableResource(
+                            android.R.color.transparent);
 
                     } catch (Exception e) {
                         Toast.makeText(this,
@@ -1174,67 +1410,89 @@ customers = prefs.getString("customers", "");
 
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(20), dp(10), dp(20), dp(5));
+        form.setPadding(dp(20), dp(16), dp(20), dp(12));
+        form.setBackgroundColor(Color.rgb(10, 20, 42));
+
+        TextView heading = text("✏️  BUYURTMANI TAHRIRLASH",
+            18, Color.rgb(225, 185, 95), true);
+        form.addView(heading);
 
         EditText customer = new EditText(this);
         customer.setHint("Mijoz ismi");
         customer.setSingleLine(true);
         customer.setText(parts[0]);
+        styleOrderInput(customer);
         form.addView(customer);
 
         EditText title = new EditText(this);
         title.setHint("Buyurtma nomi");
         title.setSingleLine(true);
         title.setText(parts[1]);
+        styleOrderInput(title);
         form.addView(title);
 
         EditText price = new EditText(this);
         price.setHint("Umumiy narxi (₸)");
         price.setInputType(8194);
+        price.setSingleLine(true);
         price.setText(parts[2].replace(" ₸", "").trim());
+        styleOrderInput(price);
         form.addView(price);
 
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("Buyurtmani tahrirlash")
-            .setView(form)
-            .setPositiveButton("Saqlash", (d, w) -> {
-                String c = customer.getText().toString().trim();
-                String t = title.getText().toString().trim();
+        TextView info = text(
+            "Eslatma: avvalgi to‘lovlar va to‘lovlar tarixi saqlanadi.",
+            12, Color.LTGRAY, false);
+        info.setPadding(0, dp(12), 0, 0);
+        form.addView(info);
 
-                try {
-                    double total = Double.parseDouble(
-                        price.getText().toString().trim().replace(",", "."));
-                    double paid = parts.length >= 5
-                        ? Double.parseDouble(parts[3].replace(" ₸", "").trim()
-                            .replace(",", "."))
-                        : 0;
+        android.app.AlertDialog dialog =
+            new android.app.AlertDialog.Builder(this)
+                .setView(form)
+                .setPositiveButton("Saqlash", (d, w) -> {
+                    String c = customer.getText().toString().trim();
+                    String t = title.getText().toString().trim();
 
-                    if (c.isEmpty() || t.isEmpty() || total < paid || total <= 0) {
-                        throw new NumberFormatException();
+                    try {
+                        double total = Double.parseDouble(
+                            price.getText().toString().trim()
+                                .replace(",", "."));
+                        double paid = parts.length >= 5
+                            ? Double.parseDouble(
+                                parts[3].replace(" ₸", "").trim()
+                                    .replace(",", "."))
+                            : 0;
+
+                        if (c.isEmpty() || t.isEmpty() ||
+                            total < paid || total <= 0) {
+                            throw new NumberFormatException();
+                        }
+
+                        parts[0] = c;
+                        parts[1] = t;
+                        parts[2] = total + " ₸";
+
+                        list[index] = String.join(" | ", parts);
+                        orders = String.join("\n",
+                            java.util.Arrays.asList(list));
+                        prefs.edit().putString("orders", orders).apply();
+                        refresh();
+
+                        Toast.makeText(this, "Buyurtma yangilandi",
+                            Toast.LENGTH_SHORT).show();
+                        showOrders();
+
+                    } catch (Exception e) {
+                        Toast.makeText(this,
+                            "Ma’lumotlarni tekshiring. Narx to‘langan summadan kam bo‘lmasin.",
+                            Toast.LENGTH_LONG).show();
                     }
+                })
+                .setNegativeButton("Bekor qilish", null)
+                .create();
 
-                    parts[0] = c;
-                    parts[1] = t;
-                    parts[2] = total + " ₸";
-
-                    list[index] = String.join(" | ", parts);
-                    orders = String.join("\n",
-                        java.util.Arrays.asList(list));
-                    prefs.edit().putString("orders", orders).apply();
-                    refresh();
-
-                    Toast.makeText(this, "Buyurtma yangilandi",
-                        Toast.LENGTH_SHORT).show();
-                    showOrders();
-
-                } catch (Exception e) {
-                    Toast.makeText(this,
-                        "Ma’lumotlarni tekshiring. Narx to‘langan summadan kam bo‘lmasin.",
-                        Toast.LENGTH_LONG).show();
-                }
-            })
-            .setNegativeButton("Bekor qilish", null)
-            .show();
+        dialog.show();
+        dialog.getWindow().setBackgroundDrawableResource(
+            android.R.color.transparent);
     }
 
     private void showFinance() {
