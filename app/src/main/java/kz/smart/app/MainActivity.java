@@ -21,6 +21,9 @@ public class MainActivity extends Activity {
     private Spinner job, kind;
     private TextView history;
     private TextView incomeView, expenseView, debtView, balanceView;
+    private TextView customerCountView, orderCountView;
+    private TextView chartIncomeView, chartExpenseView;
+    private View incomeBar, expenseBar;
     private SharedPreferences prefs;
     private LinearLayout root;
 
@@ -151,6 +154,75 @@ customers = prefs.getString("customers", "");
         root.addView(row2);
 
         debtView = addMetricCard(row2, ru ? "📒 ДОЛГ" : kk ? "📒 ҚАРЫЗ" : "📒 QARZ", "0 ₸", gold);
+
+        addSpace(20);
+        root.addView(text(ru ? "📊 Бизнес статистикасы" : kk ? "📊 Бизнес статистикасы" : "📊 Biznes statistikasi", 19, gold, true));
+        addSpace(10);
+
+        LinearLayout statsRow = new LinearLayout(this);
+        statsRow.setOrientation(LinearLayout.HORIZONTAL);
+        root.addView(statsRow);
+
+        customerCountView = addMetricCard(statsRow,
+            ru ? "👥 КЛИЕНТЫ" : kk ? "👥 КЛИЕНТТЕР" : "👥 MIJOZLAR",
+            "0", Color.rgb(83, 211, 160));
+        orderCountView = addMetricCard(statsRow,
+            ru ? "📦 ЗАКАЗЫ" : kk ? "📦 ТАПСЫРЫСТАР" : "📦 BUYURTMALAR",
+            "0", gold);
+
+        addSpace(14);
+        LinearLayout chartCard = new LinearLayout(this);
+        chartCard.setOrientation(LinearLayout.VERTICAL);
+        chartCard.setPadding(dp(16), dp(16), dp(16), dp(16));
+        chartCard.setBackground(shape(Color.rgb(16, 39, 79), 0));
+        root.addView(chartCard);
+
+        chartCard.addView(text(
+            ru ? "Доходы и расходы" : kk ? "Кірістер мен шығыстар" : "Daromad va xarajat grafigi",
+            16, Color.WHITE, true));
+
+        addSpaceInside(chartCard, 12);
+        chartIncomeView = text("", 12, Color.rgb(83, 211, 160), true);
+        chartCard.addView(chartIncomeView);
+        incomeBar = new View(this);
+        incomeBar.setBackground(shape(Color.rgb(83, 211, 160), 0));
+        chartCard.addView(incomeBar, new LinearLayout.LayoutParams(-1, dp(9)));
+
+        addSpaceInside(chartCard, 12);
+        chartExpenseView = text("", 12, Color.rgb(255, 130, 120), true);
+        chartCard.addView(chartExpenseView);
+        expenseBar = new View(this);
+        expenseBar.setBackground(shape(Color.rgb(255, 130, 120), 0));
+        chartCard.addView(expenseBar, new LinearLayout.LayoutParams(-1, dp(9)));
+
+        addSpace(14);
+        root.addView(text(
+            ru ? "Быстрые действия" : kk ? "Жылдам әрекеттер" : "Tezkor amallar",
+            17, gold, true));
+        addSpace(8);
+
+        LinearLayout quickRow = new LinearLayout(this);
+        quickRow.setOrientation(LinearLayout.HORIZONTAL);
+        root.addView(quickRow);
+
+        addQuickButton(quickRow,
+            ru ? "＋ Клиент" : kk ? "＋ Клиент" : "＋ Mijoz",
+            v -> showAddCustomer());
+        addQuickButton(quickRow,
+            ru ? "＋ Заказ" : kk ? "＋ Тапсырыс" : "＋ Buyurtma",
+            v -> addOrder());
+
+        LinearLayout quickRow2 = new LinearLayout(this);
+        quickRow2.setOrientation(LinearLayout.HORIZONTAL);
+        root.addView(quickRow2);
+
+        addQuickButton(quickRow2,
+            ru ? "📒 Долги" : kk ? "📒 Қарыз" : "📒 Qarzlar",
+            v -> handleMenuSelection("Qarz daftari"));
+        addQuickButton(quickRow2,
+            ru ? "📈 Отчёты" : kk ? "📈 Есептер" : "📈 Hisobotlar",
+            v -> handleMenuSelection("Hisobotlar"));
+
         addSpace(22);
 
         LinearLayout jobCard = new LinearLayout(this);
@@ -264,6 +336,35 @@ customers = prefs.getString("customers", "");
         card.addView(amountText);
 
         return amountText;
+    }
+
+    private void addSpaceInside(LinearLayout parent, int height) {
+        View space = new View(this);
+        parent.addView(space, new LinearLayout.LayoutParams(1, dp(height)));
+    }
+
+    private void addQuickButton(LinearLayout row, String label,
+                                View.OnClickListener listener) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextSize(12);
+        button.setTextColor(Color.WHITE);
+        button.setBackground(shape(Color.rgb(27, 52, 91), gold));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            0, dp(52), 1);
+        params.setMargins(dp(3), dp(3), dp(3), dp(3));
+        row.addView(button, params);
+        button.setOnClickListener(listener);
+    }
+
+    private int countEntries(String data) {
+        if (data == null || data.trim().isEmpty()) return 0;
+        int count = 0;
+        for (String line : data.split("\\n")) {
+            if (!line.trim().isEmpty()) count++;
+        }
+        return count;
     }
 
     private void addSpace(int height) {
@@ -1070,6 +1171,31 @@ customers = prefs.getString("customers", "");
             expenseView.setText(expense + " ₸");
             debtView.setText(debt + " ₸");
             balanceView.setText((income - expense) + " ₸");
+        }
+
+        if (customerCountView != null) {
+            customerCountView.setText(String.valueOf(countEntries(customers)));
+        }
+        if (orderCountView != null) {
+            orderCountView.setText(String.valueOf(countEntries(orders)));
+        }
+
+        if (chartIncomeView != null) {
+            String lang = prefs.getString("language", "uz");
+            boolean ru = lang.equals("ru");
+            boolean kk = lang.equals("kk");
+            chartIncomeView.setText(
+                (ru ? "Доход: " : kk ? "Кіріс: " : "Daromad: ") + income + " ₸");
+            chartExpenseView.setText(
+                (ru ? "Расход: " : kk ? "Шығыс: " : "Xarajat: ") + expense + " ₸");
+
+            double max = Math.max(income, expense);
+            int incomeWidth = max <= 0 ? 0 : Math.max(2, (int)(income / max * 240));
+            int expenseWidth = max <= 0 ? 0 : Math.max(2, (int)(expense / max * 240));
+            incomeBar.getLayoutParams().width = dp(incomeWidth);
+            expenseBar.getLayoutParams().width = dp(expenseWidth);
+            incomeBar.requestLayout();
+            expenseBar.requestLayout();
         }
 
         if (history != null) {
