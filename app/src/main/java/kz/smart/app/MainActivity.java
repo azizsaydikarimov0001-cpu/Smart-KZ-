@@ -337,6 +337,9 @@ customers = prefs.getString("customers", "");
         } else if (selected.equals("Profil")) {
             showProfile();
 
+        } else if (selected.equals("Sozlamalar")) {
+            showLanguageSettings();
+
         } else if (selected.equals("Mijozlar")) {
             showCustomers();
 
@@ -382,6 +385,40 @@ customers = prefs.getString("customers", "");
         }
     }
 
+
+
+    private void showLanguageSettings() {
+        String[] languages = {
+            "🇺🇿 O‘zbekcha",
+            "🇷🇺 Русский",
+            "🇰🇿 Қазақша"
+        };
+
+        String[] codes = {"uz", "ru", "kk"};
+        String current = prefs.getString("language", "uz");
+
+        int selected = 0;
+        for (int i = 0; i < codes.length; i++) {
+            if (codes[i].equals(current)) {
+                selected = i;
+                break;
+            }
+        }
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Tilni tanlang")
+            .setSingleChoiceItems(languages, selected, (dialog, which) -> {
+                prefs.edit().putString("language", codes[which]).apply();
+                android.widget.Toast.makeText(
+                    this,
+                    "Til saqlandi!",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show();
+                dialog.dismiss();
+            })
+            .setNegativeButton("Bekor qilish", null)
+            .show();
+    }
 
     private void showProfile() {
         LinearLayout form = new LinearLayout(this);
