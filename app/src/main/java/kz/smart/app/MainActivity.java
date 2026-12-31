@@ -254,88 +254,129 @@ customers = prefs.getString("customers", "");
         root.addView(space, new LinearLayout.LayoutParams(1, dp(height)));
     }
 
-    private void showMenu(View anchor) {
-        PopupMenu menu = new PopupMenu(this, anchor);
 
-        String[] items = {
-            "Bosh sahifa",
-            "Daromad va xarajat",
-            "Qarz daftari",
-            "Mijozlar",
-            "Buyurtmalar",
-            "Ovozli yordamchi",
-            "Sozlamalar",
-            "Ilova haqida"
+    private void showMenu(View anchor) {
+        android.app.Dialog drawer = new android.app.Dialog(this);
+
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18), dp(24), dp(12), dp(20));
+        panel.setBackground(shape(Color.WHITE, 0));
+
+        TextView title = text("SMART.KZ", 25, navy, true);
+        panel.addView(title);
+
+        TextView subtitle = text("Barcha ishlaringiz — bitta joyda!", 11, gold, true);
+        panel.addView(subtitle);
+        addDrawerSpace(panel, 18);
+
+        String[][] sections = {
+            {"🏠  Bosh sahifa", "Bosh sahifa"},
+            {"👥  Mijozlar", "Mijozlar"},
+            {"📦  Buyurtmalar", "Buyurtmalar"},
+            {"💰  Daromad va xarajat", "Daromad va xarajat"},
+            {"📒  Qarz daftari", "Qarz daftari"},
+            {"🔔  Eslatmalar", "Eslatmalar"},
+            {"📝  Zametkalar", "Zametkalar"},
+            {"📊  Hisobotlar", "Hisobotlar"},
+            {"👨‍💼  Xodimlar", "Xodimlar"},
+            {"🎙  Ovozli yordamchi", "Ovozli yordamchi"},
+            {"⚙️  Sozlamalar", "Sozlamalar"},
+            {"ℹ️  Ilova haqida", "Ilova haqida"}
         };
 
-        for (String item : items) {
-            menu.getMenu().add(item);
+        for (String[] section : sections) {
+            TextView item = text(section[0], 15, navy, true);
+            item.setPadding(dp(12), dp(13), dp(5), dp(13));
+            item.setBackground(shape(background, 0));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                -1, -2
+            );
+            lp.setMargins(0, dp(3), 0, dp(3));
+            panel.addView(item, lp);
+
+            item.setOnClickListener(v -> {
+                drawer.dismiss();
+                handleMenuSelection(section[1]);
+            });
         }
 
-        menu.setOnMenuItemClickListener(item -> {
-            String selected = item.getTitle().toString();
+        TextView footer = text("SMART.KZ • Premium", 11, gold, true);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, dp(20), 0, dp(5));
+        panel.addView(footer);
 
-            if (selected.equals("Bosh sahifa")) {
-                buildScreen();
-                refresh();
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(panel);
+        drawer.setContentView(scroll);
 
-            } else if (selected.equals("Mijozlar")) {
-                showCustomers();
-            } else if (selected.equals("Buyurtmalar")) {
-                showOrders();
-            } else if (selected.equals("Ovozli yordamchi")) {
-                startVoice();
-
-            } else if (selected.equals("Daromad va xarajat")) {
-                new android.app.AlertDialog.Builder(this)
-                    .setTitle("Daromad va xarajat")
-                    .setMessage(
-                        "Daromad: " + income + " ₸\\n" +
-                        "Xarajat: " + expense + " ₸\\n" +
-                        "Qoldiq: " + (income - expense) + " ₸"
-                    )
-                    .setPositiveButton("Yopish", null)
-                    .show();
-
-            } else if (selected.equals("Qarz daftari")) {
-                String debts = "";
-                for (String line : records.split("\\n")) {
-                    if (line.startsWith("Qarz:")) {
-                        debts += line + "\\n";
-                    }
-                }
-
-                if (debts.isEmpty()) {
-                    debts = "Hozircha qarz yozuvlari yo‘q.";
-                }
-
-                new android.app.AlertDialog.Builder(this)
-                    .setTitle("Qarz daftari")
-                    .setMessage(debts + "\\nJami qarz: " + debt + " ₸")
-                    .setPositiveButton("Yopish", null)
-                    .show();
-
-            } else if (selected.equals("Sozlamalar")) {
-                new android.app.AlertDialog.Builder(this)
-                    .setTitle("Sozlamalar")
-                    .setMessage("Til, bildirishnomalar va xavfsizlik sozlamalari keyingi bosqichda qo‘shiladi.")
-                    .setPositiveButton("Yopish", null)
-                    .show();
-
-            } else if (selected.equals("Ilova haqida")) {
-                new android.app.AlertDialog.Builder(this)
-                    .setTitle("SMART.KZ")
-                    .setMessage("Barcha ishlaringiz — bitta joyda!")
-                    .setPositiveButton("Yopish", null)
-                    .show();
-            }
-
-            return true;
-        });
-
-        menu.show();
+        android.view.Window window = drawer.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.setGravity(Gravity.START);
+            window.setLayout(dp(300), -1);
+        }
+        drawer.show();
+        if (drawer.getWindow() != null) {
+            drawer.getWindow().setLayout(dp(300), -1);
+            drawer.getWindow().setGravity(Gravity.START);
+        }
     }
 
+    private void addDrawerSpace(LinearLayout panel, int height) {
+        View space = new View(this);
+        panel.addView(space, new LinearLayout.LayoutParams(1, dp(height)));
+    }
+
+    private void handleMenuSelection(String selected) {
+        if (selected.equals("Bosh sahifa")) {
+            buildScreen();
+            refresh();
+
+        } else if (selected.equals("Mijozlar")) {
+            showCustomers();
+
+        } else if (selected.equals("Buyurtmalar")) {
+            showOrders();
+
+        } else if (selected.equals("Ovozli yordamchi")) {
+            startVoice();
+
+        } else if (selected.equals("Daromad va xarajat")) {
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Daromad va xarajat")
+                .setMessage(
+                    "Daromad: " + income + " ₸\n" +
+                    "Xarajat: " + expense + " ₸\n" +
+                    "Qoldiq: " + (income - expense) + " ₸"
+                )
+                .setPositiveButton("Yopish", null)
+                .show();
+
+        } else if (selected.equals("Qarz daftari")) {
+            String debts = "";
+            for (String line : records.split("\\n")) {
+                if (line.startsWith("Qarz:")) {
+                    debts += line + "\n";
+                }
+            }
+            if (debts.isEmpty()) {
+                debts = "Hozircha qarz yozuvlari yo‘q.";
+            }
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Qarz daftari")
+                .setMessage(debts + "\nJami qarz: " + debt + " ₸")
+                .setPositiveButton("Yopish", null)
+                .show();
+
+        } else {
+            new android.app.AlertDialog.Builder(this)
+                .setTitle(selected)
+                .setMessage("Bu bo‘lim keyingi bosqichda qo‘shiladi.")
+                .setPositiveButton("Yopish", null)
+                .show();
+        }
+    }
 
     private void showCustomers() {
         if (customers == null || customers.trim().isEmpty()) {
