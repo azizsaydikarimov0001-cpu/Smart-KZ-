@@ -770,14 +770,31 @@ customers = prefs.getString("customers", "");
                     return;
                 }
 
+                String oldName = parts[0].trim();
+
                 list[index] = newName +
                     (newPhone.isEmpty() ? "" : " | " + newPhone);
 
                 customers = String.join("\n",
                     java.util.Arrays.asList(list));
 
+                if (orders != null && !orders.trim().isEmpty()) {
+                    String[] orderList = orders.split("\n");
+                    for (int i = 0; i < orderList.length; i++) {
+                        String[] orderParts = orderList[i].split(" \\| ", -1);
+                        if (orderParts.length >= 4 &&
+                            orderParts[0].trim().equalsIgnoreCase(oldName)) {
+                            orderParts[0] = newName;
+                            orderList[i] = String.join(" | ", orderParts);
+                        }
+                    }
+                    orders = String.join("\n",
+                        java.util.Arrays.asList(orderList));
+                }
+
                 prefs.edit()
                     .putString("customers", customers)
+                    .putString("orders", orders)
                     .apply();
 
                 Toast.makeText(this,
