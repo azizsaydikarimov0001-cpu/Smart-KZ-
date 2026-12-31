@@ -19,7 +19,8 @@ public class MainActivity extends Activity {
 
     private EditText amount, note;
     private Spinner job, kind;
-    private TextView totals, history;
+    private TextView history;
+    private TextView incomeView, expenseView, debtView, balanceView;
     private SharedPreferences prefs;
     private LinearLayout root;
 
@@ -73,45 +74,77 @@ customers = prefs.getString("customers", "");
         return t;
     }
 
+
     private void buildScreen() {
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(background);
+        scroll.setBackgroundColor(Color.rgb(242, 245, 250));
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(12), dp(16), dp(24));
+        root.setPadding(dp(16), dp(14), dp(16), dp(28));
         scroll.addView(root);
 
         LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(16), dp(16), dp(16), dp(16));
+        header.setPadding(dp(18), dp(20), dp(18), dp(20));
         header.setBackground(shape(navy, 0));
+        header.setElevation(dp(5));
 
-        TextView menu = text("☰", 28, gold, true);
-        header.addView(menu);
+        TextView menu = text("☰", 29, gold, true);
         menu.setPadding(0, 0, dp(18), 0);
         menu.setOnClickListener(v -> showMenu(v));
+        header.addView(menu);
 
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
 
-        TextView title = text("SMART.KZ", 25, Color.WHITE, true);
-        TextView subtitle = text("Barcha ishlaringiz — bitta joyda!", 11, gold, false);
+        brand.addView(text("SMART.KZ", 26, Color.WHITE, true));
+        brand.addView(text("Barcha ishlaringiz — bitta joyda!",
+            11, gold, false));
 
-        brand.addView(title);
-        brand.addView(subtitle);
         header.addView(brand);
         root.addView(header);
 
-        addSpace(16);
+        addSpace(22);
 
-        TextView welcome = text("Bosh sahifa", 23, navy, true);
-        root.addView(welcome);
+        root.addView(text("Xush kelibsiz! 👋", 23, navy, true));
+        addSpace(4);
+        root.addView(text("Biznesingiz holati bir joyda",
+            14, Color.DKGRAY, false));
+
+        addSpace(20);
+
+        root.addView(text("Moliyaviy ko‘rsatkichlar", 19, navy, true));
+        addSpace(12);
+
+        LinearLayout row1 = new LinearLayout(this);
+        row1.setOrientation(LinearLayout.HORIZONTAL);
+        root.addView(row1);
+
+        incomeView = addMetricCard(row1, "💰 DAROMAD", "0 ₸",
+            Color.rgb(25, 145, 105));
+        expenseView = addMetricCard(row1, "💸 XARAJAT", "0 ₸",
+            Color.rgb(220, 90, 75));
 
         addSpace(10);
 
-        TextView jobTitle = text("Kasbingizni tanlang", 15, blue, true);
-        root.addView(jobTitle);
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        root.addView(row2);
+
+        debtView = addMetricCard(row2, "📒 QARZ", "0 ₸", gold);
+        balanceView = addMetricCard(row2, "⭐ QOLDIQ", "0 ₸", blue);
+
+        addSpace(22);
+
+        LinearLayout jobCard = new LinearLayout(this);
+        jobCard.setOrientation(LinearLayout.VERTICAL);
+        jobCard.setPadding(dp(16), dp(15), dp(16), dp(15));
+        jobCard.setBackground(shape(Color.WHITE, 0));
+        root.addView(jobCard);
+
+        jobCard.addView(text("Kasbingiz", 18, navy, true));
 
         job = new Spinner(this);
         String[] jobs = {
@@ -122,39 +155,35 @@ customers = prefs.getString("customers", "");
             this, android.R.layout.simple_spinner_dropdown_item, jobs
         ));
         job.setBackground(shape(Color.WHITE, 0xFFE0E5ED));
-        root.addView(job);
-
-        addSpace(16);
-
-        TextView summaryTitle = text("Moliyaviy holat", 20, navy, true);
-        root.addView(summaryTitle);
-
-        totals = text("", 17, navy, true);
-        totals.setPadding(dp(18), dp(18), dp(18), dp(18));
-        totals.setBackground(shape(Color.WHITE, gold));
-        root.addView(totals);
+        jobCard.addView(job);
 
         addSpace(18);
 
-        TextView addTitle = text("Yangi yozuv qo‘shish", 20, navy, true);
-        root.addView(addTitle);
+        LinearLayout entryCard = new LinearLayout(this);
+        entryCard.setOrientation(LinearLayout.VERTICAL);
+        entryCard.setPadding(dp(16), dp(16), dp(16), dp(16));
+        entryCard.setBackground(shape(Color.WHITE, 0));
+        entryCard.setElevation(dp(3));
+        root.addView(entryCard);
+
+        entryCard.addView(text("＋ Yangi yozuv", 20, navy, true));
+        addSpace(8);
 
         kind = new Spinner(this);
         kind.setAdapter(new ArrayAdapter<String>(
             this, android.R.layout.simple_spinner_dropdown_item,
             new String[]{"Daromad", "Xarajat", "Qarz"}
         ));
-        kind.setBackground(shape(Color.WHITE, 0xFFE0E5ED));
-        root.addView(kind);
+        entryCard.addView(kind);
 
         amount = new EditText(this);
         amount.setHint("Summa (tenge)");
         amount.setTextSize(16);
         amount.setInputType(8194);
         amount.setSingleLine(true);
-        amount.setPadding(dp(14), dp(12), dp(14), dp(12));
-        amount.setBackground(shape(Color.WHITE, 0xFFE0E5ED));
-        root.addView(amount);
+        amount.setPadding(dp(14), dp(13), dp(14), dp(13));
+        amount.setBackground(shape(Color.rgb(246, 248, 252), 0));
+        entryCard.addView(amount);
 
         addSpace(8);
 
@@ -162,39 +191,64 @@ customers = prefs.getString("customers", "");
         note.setHint("Izoh yoki mijoz ismi");
         note.setTextSize(16);
         note.setSingleLine(true);
-        note.setPadding(dp(14), dp(12), dp(14), dp(12));
-        note.setBackground(shape(Color.WHITE, 0xFFE0E5ED));
-        root.addView(note);
+        note.setPadding(dp(14), dp(13), dp(14), dp(13));
+        note.setBackground(shape(Color.rgb(246, 248, 252), 0));
+        entryCard.addView(note);
 
-        addSpace(10);
+        addSpace(12);
 
         Button save = new Button(this);
         save.setText("＋  Hisobga qo‘shish");
+        save.setAllCaps(false);
+        save.setTextSize(15);
         save.setTextColor(Color.WHITE);
         save.setBackground(shape(blue, 0));
-        root.addView(save);
+        entryCard.addView(save);
         save.setOnClickListener(v -> saveRecord());
 
         Button voice = new Button(this);
         voice.setText("🎙 Ovoz orqali kiritish");
+        voice.setAllCaps(false);
         voice.setTextColor(navy);
-        voice.setBackground(shape(Color.WHITE, gold));
-        root.addView(voice);
+        voice.setBackground(shape(Color.rgb(250, 245, 230), gold));
+        entryCard.addView(voice);
         voice.setOnClickListener(v -> startVoice());
 
-        addSpace(18);
+        addSpace(22);
 
-        TextView historyTitle = text("Oxirgi yozuvlar", 20, navy, true);
-        root.addView(historyTitle);
+        root.addView(text("Oxirgi yozuvlar", 20, navy, true));
+        addSpace(10);
 
         history = text("", 15, Color.DKGRAY, false);
-        history.setPadding(dp(14), dp(14), dp(14), dp(14));
+        history.setPadding(dp(16), dp(16), dp(16), dp(16));
         history.setBackground(shape(Color.WHITE, 0));
         root.addView(history);
 
         setContentView(scroll);
     }
 
+    private TextView addMetricCard(LinearLayout row, String label,
+                                   String value, int accent) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(13), dp(16), dp(10), dp(16));
+        card.setBackground(shape(Color.WHITE, 0));
+        card.setElevation(dp(3));
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            0, -2, 1
+        );
+        params.setMargins(dp(3), 0, dp(3), 0);
+        row.addView(card, params);
+
+        card.addView(text(label, 11, accent, true));
+
+        TextView amountText = text(value, 18, navy, true);
+        amountText.setPadding(0, dp(8), 0, 0);
+        card.addView(amountText);
+
+        return amountText;
+    }
     private void addSpace(int height) {
         View space = new View(this);
         root.addView(space, new LinearLayout.LayoutParams(1, dp(height)));
@@ -836,14 +890,13 @@ customers = prefs.getString("customers", "");
         Toast.makeText(this, "Saqlandi", Toast.LENGTH_SHORT).show();
     }
 
+
     private void refresh() {
-        if (totals != null) {
-            totals.setText(
-                "💰 Daromad: " + income + " ₸\n\n" +
-                "💸 Xarajat: " + expense + " ₸\n\n" +
-                "📒 Qarz: " + debt + " ₸\n\n" +
-                "⭐ Qoldiq: " + (income - expense) + " ₸"
-            );
+        if (incomeView != null) {
+            incomeView.setText(income + " ₸");
+            expenseView.setText(expense + " ₸");
+            debtView.setText(debt + " ₸");
+            balanceView.setText((income - expense) + " ₸");
         }
 
         if (history != null) {
