@@ -76,6 +76,10 @@ customers = prefs.getString("customers", "");
 
 
     private void buildScreen() {
+        String lang = prefs.getString("language", "uz");
+        boolean ru = lang.equals("ru");
+        boolean kk = lang.equals("kk");
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(Color.rgb(7, 19, 43));
@@ -100,15 +104,15 @@ customers = prefs.getString("customers", "");
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
         brand.addView(text("SMART.KZ", 25, Color.WHITE, true));
-        brand.addView(text("Barcha ishlaringiz — bitta joyda!", 11, gold, false));
+        brand.addView(text(ru ? "Все ваши дела — в одном месте!" : kk ? "Барлық ісіңіз — бір жерде!" : "Barcha ishlaringiz — bitta joyda!", 11, gold, false));
         header.addView(brand);
         root.addView(header);
 
         addSpace(22);
 
-        root.addView(text("Xush kelibsiz! 👋", 23, Color.WHITE, true));
+        root.addView(text(ru ? "Добро пожаловать! 👋" : kk ? "Қош келдіңіз! 👋" : "Xush kelibsiz! 👋", 23, Color.WHITE, true));
         addSpace(5);
-        root.addView(text("Biznesingiz holati bir joyda", 14,
+        root.addView(text(ru ? "Состояние вашего бизнеса в одном месте" : kk ? "Бизнесіңіздің жағдайы бір жерде" : "Biznesingiz holati bir joyda", 14,
             Color.rgb(183, 196, 218), false));
 
         addSpace(20);
@@ -120,24 +124,24 @@ customers = prefs.getString("customers", "");
         balanceCard.setElevation(dp(6));
         root.addView(balanceCard);
 
-        balanceCard.addView(text("⭐  UMUMIY QOLDIQ", 13, gold, true));
+        balanceCard.addView(text(ru ? "⭐  ОБЩИЙ ОСТАТОК" : kk ? "⭐  ЖАЛПЫ ҚАЛДЫҚ" : "⭐  UMUMIY QOLDIQ", 13, gold, true));
         balanceView = text("0 ₸", 31, Color.WHITE, true);
         balanceView.setPadding(0, dp(12), 0, dp(8));
         balanceCard.addView(balanceView);
-        balanceCard.addView(text("Daromad minus xarajat", 12,
+        balanceCard.addView(text(ru ? "Доход минус расходы" : kk ? "Кіріс минус шығыс" : "Daromad minus xarajat", 12,
             Color.rgb(202, 214, 233), false));
 
         addSpace(22);
-        root.addView(text("Moliyaviy ko‘rsatkichlar", 19, gold, true));
+        root.addView(text(ru ? "Финансовые показатели" : kk ? "Қаржылық көрсеткіштер" : "Moliyaviy ko‘rsatkichlar", 19, gold, true));
         addSpace(12);
 
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         root.addView(row1);
 
-        incomeView = addMetricCard(row1, "💰 DAROMAD", "0 ₸",
+        incomeView = addMetricCard(row1, ru ? "💰 ДОХОД" : kk ? "💰 КІРІС" : "💰 DAROMAD", "0 ₸",
             Color.rgb(83, 211, 160));
-        expenseView = addMetricCard(row1, "💸 XARAJAT", "0 ₸",
+        expenseView = addMetricCard(row1, ru ? "💸 РАСХОД" : kk ? "💸 ШЫҒЫН" : "💸 XARAJAT", "0 ₸",
             Color.rgb(255, 130, 120));
 
         addSpace(10);
@@ -146,7 +150,7 @@ customers = prefs.getString("customers", "");
         row2.setOrientation(LinearLayout.HORIZONTAL);
         root.addView(row2);
 
-        debtView = addMetricCard(row2, "📒 QARZ", "0 ₸", gold);
+        debtView = addMetricCard(row2, ru ? "📒 ДОЛГ" : kk ? "📒 ҚАРЫЗ" : "📒 QARZ", "0 ₸", gold);
         addSpace(22);
 
         LinearLayout jobCard = new LinearLayout(this);
@@ -155,12 +159,12 @@ customers = prefs.getString("customers", "");
         jobCard.setBackground(shape(Color.rgb(16, 39, 79), 0));
         root.addView(jobCard);
 
-        jobCard.addView(text("🏢  Biznes yo‘nalishi", 18, gold, true));
+        jobCard.addView(text(ru ? "🏢  Направление бизнеса" : kk ? "🏢  Бизнес бағыты" : "🏢  Biznes yo‘nalishi", 18, gold, true));
 
         job = new Spinner(this);
         String[] jobs = {
-            "Kasbni tanlang", "Do‘kon", "Qurilish", "Taksi",
-            "Sartarosh", "Kafe", "Avtoservis", "Tikuvchilik"
+            ru ? "Выберите профессию" : kk ? "Мамандықты таңдаңыз" : "Kasbni tanlang", ru ? "Магазин" : kk ? "Дүкен" : "Do‘kon", ru ? "Строительство" : kk ? "Құрылыс" : "Qurilish", ru ? "Такси" : kk ? "Такси" : "Taksi",
+            ru ? "Парикмахер" : kk ? "Шаштараз" : "Sartarosh", ru ? "Кафе" : kk ? "Дәмхана" : "Kafe", ru ? "Автосервис" : kk ? "Автосервис" : "Avtoservis", ru ? "Швейное дело" : kk ? "Тігіншілік" : "Tikuvchilik"
         };
         job.setAdapter(new ArrayAdapter<String>(
             this, android.R.layout.simple_spinner_dropdown_item, jobs
@@ -176,19 +180,19 @@ customers = prefs.getString("customers", "");
         entryCard.setElevation(dp(4));
         root.addView(entryCard);
 
-        entryCard.addView(text("＋  Yangi moliyaviy yozuv", 19, gold, true));
+        entryCard.addView(text(ru ? "＋  Новая финансовая запись" : kk ? "＋  Жаңа қаржылық жазба" : "＋  Yangi moliyaviy yozuv", 19, gold, true));
         addSpace(12);
 
         kind = new Spinner(this);
         kind.setAdapter(new ArrayAdapter<String>(
             this, android.R.layout.simple_spinner_dropdown_item,
-            new String[]{"Daromad", "Xarajat", "Qarz"}
+            new String[]{ru ? "Доход" : kk ? "Кіріс" : "Daromad", ru ? "Расход" : kk ? "Шығыс" : "Xarajat", ru ? "Долг" : kk ? "Қарыз" : "Qarz"}
         ));
         entryCard.addView(kind);
 
         addSpace(8);
         amount = new EditText(this);
-        amount.setHint("Summa (tenge)");
+        amount.setHint(ru ? "Сумма (тенге)" : kk ? "Сома (теңге)" : "Summa (tenge)");
         amount.setTextSize(16);
         amount.setTextColor(Color.WHITE);
         amount.setHintTextColor(Color.rgb(174, 188, 210));
@@ -200,7 +204,7 @@ customers = prefs.getString("customers", "");
 
         addSpace(8);
         note = new EditText(this);
-        note.setHint("Izoh yoki mijoz ismi");
+        note.setHint(ru ? "Комментарий или имя клиента" : kk ? "Түсініктеме немесе клиент аты" : "Izoh yoki mijoz ismi");
         note.setTextSize(16);
         note.setTextColor(Color.WHITE);
         note.setHintTextColor(Color.rgb(174, 188, 210));
@@ -211,7 +215,7 @@ customers = prefs.getString("customers", "");
 
         addSpace(12);
         Button save = new Button(this);
-        save.setText("＋  Hisobga qo‘shish");
+        save.setText(ru ? "＋  Добавить в учёт" : kk ? "＋  Есепке қосу" : "＋  Hisobga qo‘shish");
         save.setAllCaps(false);
         save.setTextSize(15);
         save.setTextColor(Color.rgb(7, 19, 43));
@@ -220,7 +224,7 @@ customers = prefs.getString("customers", "");
         save.setOnClickListener(v -> saveRecord());
 
         Button voice = new Button(this);
-        voice.setText("🎙  Ovoz orqali kiritish");
+        voice.setText(ru ? "🎙  Голосовой ввод" : kk ? "🎙  Дауыспен енгізу" : "🎙  Ovoz orqali kiritish");
         voice.setAllCaps(false);
         voice.setTextColor(Color.WHITE);
         voice.setBackground(shape(Color.rgb(27, 52, 91), gold));
@@ -228,7 +232,7 @@ customers = prefs.getString("customers", "");
         voice.setOnClickListener(v -> startVoice());
 
         addSpace(22);
-        root.addView(text("📋  Oxirgi yozuvlar", 19, gold, true));
+        root.addView(text(ru ? "📋  Последние записи" : kk ? "📋  Соңғы жазбалар" : "📋  Oxirgi yozuvlar", 19, gold, true));
         addSpace(10);
 
         history = text("", 15, Color.WHITE, false);
