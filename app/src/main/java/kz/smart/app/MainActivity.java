@@ -77,18 +77,19 @@ customers = prefs.getString("customers", "");
 
     private void buildScreen() {
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.rgb(242, 245, 250));
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(Color.rgb(7, 19, 43));
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(14), dp(16), dp(28));
+        root.setPadding(dp(16), dp(16), dp(16), dp(30));
         scroll.addView(root);
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(18), dp(20), dp(18), dp(20));
-        header.setBackground(shape(navy, 0));
+        header.setPadding(dp(17), dp(18), dp(17), dp(18));
+        header.setBackground(shape(Color.rgb(16, 39, 79), gold));
         header.setElevation(dp(5));
 
         TextView menu = text("☰", 29, gold, true);
@@ -98,24 +99,36 @@ customers = prefs.getString("customers", "");
 
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
-
-        brand.addView(text("SMART.KZ", 26, Color.WHITE, true));
-        brand.addView(text("Barcha ishlaringiz — bitta joyda!",
-            11, gold, false));
-
+        brand.addView(text("SMART.KZ", 25, Color.WHITE, true));
+        brand.addView(text("Barcha ishlaringiz — bitta joyda!", 11, gold, false));
         header.addView(brand);
         root.addView(header);
 
         addSpace(22);
 
-        root.addView(text("Xush kelibsiz! 👋", 23, navy, true));
-        addSpace(4);
-        root.addView(text("Biznesingiz holati bir joyda",
-            14, Color.DKGRAY, false));
+        root.addView(text("Xush kelibsiz! 👋", 23, Color.WHITE, true));
+        addSpace(5);
+        root.addView(text("Biznesingiz holati bir joyda", 14,
+            Color.rgb(183, 196, 218), false));
 
         addSpace(20);
 
-        root.addView(text("Moliyaviy ko‘rsatkichlar", 19, navy, true));
+        LinearLayout balanceCard = new LinearLayout(this);
+        balanceCard.setOrientation(LinearLayout.VERTICAL);
+        balanceCard.setPadding(dp(20), dp(20), dp(20), dp(20));
+        balanceCard.setBackground(shape(Color.rgb(22, 54, 105), gold));
+        balanceCard.setElevation(dp(6));
+        root.addView(balanceCard);
+
+        balanceCard.addView(text("⭐  UMUMIY QOLDIQ", 13, gold, true));
+        balanceView = text("0 ₸", 31, Color.WHITE, true);
+        balanceView.setPadding(0, dp(12), 0, dp(8));
+        balanceCard.addView(balanceView);
+        balanceCard.addView(text("Daromad minus xarajat", 12,
+            Color.rgb(202, 214, 233), false));
+
+        addSpace(22);
+        root.addView(text("Moliyaviy ko‘rsatkichlar", 19, gold, true));
         addSpace(12);
 
         LinearLayout row1 = new LinearLayout(this);
@@ -123,9 +136,9 @@ customers = prefs.getString("customers", "");
         root.addView(row1);
 
         incomeView = addMetricCard(row1, "💰 DAROMAD", "0 ₸",
-            Color.rgb(25, 145, 105));
+            Color.rgb(83, 211, 160));
         expenseView = addMetricCard(row1, "💸 XARAJAT", "0 ₸",
-            Color.rgb(220, 90, 75));
+            Color.rgb(255, 130, 120));
 
         addSpace(10);
 
@@ -134,17 +147,15 @@ customers = prefs.getString("customers", "");
         root.addView(row2);
 
         debtView = addMetricCard(row2, "📒 QARZ", "0 ₸", gold);
-        balanceView = addMetricCard(row2, "⭐ QOLDIQ", "0 ₸", blue);
-
         addSpace(22);
 
         LinearLayout jobCard = new LinearLayout(this);
         jobCard.setOrientation(LinearLayout.VERTICAL);
-        jobCard.setPadding(dp(16), dp(15), dp(16), dp(15));
-        jobCard.setBackground(shape(Color.WHITE, 0));
+        jobCard.setPadding(dp(17), dp(17), dp(17), dp(17));
+        jobCard.setBackground(shape(Color.rgb(16, 39, 79), 0));
         root.addView(jobCard);
 
-        jobCard.addView(text("Kasbingiz", 18, navy, true));
+        jobCard.addView(text("🏢  Biznes yo‘nalishi", 18, gold, true));
 
         job = new Spinner(this);
         String[] jobs = {
@@ -154,20 +165,19 @@ customers = prefs.getString("customers", "");
         job.setAdapter(new ArrayAdapter<String>(
             this, android.R.layout.simple_spinner_dropdown_item, jobs
         ));
-        job.setBackground(shape(Color.WHITE, 0xFFE0E5ED));
         jobCard.addView(job);
 
-        addSpace(18);
+        addSpace(16);
 
         LinearLayout entryCard = new LinearLayout(this);
         entryCard.setOrientation(LinearLayout.VERTICAL);
-        entryCard.setPadding(dp(16), dp(16), dp(16), dp(16));
-        entryCard.setBackground(shape(Color.WHITE, 0));
-        entryCard.setElevation(dp(3));
+        entryCard.setPadding(dp(17), dp(17), dp(17), dp(17));
+        entryCard.setBackground(shape(Color.rgb(16, 39, 79), gold));
+        entryCard.setElevation(dp(4));
         root.addView(entryCard);
 
-        entryCard.addView(text("＋ Yangi yozuv", 20, navy, true));
-        addSpace(8);
+        entryCard.addView(text("＋  Yangi moliyaviy yozuv", 19, gold, true));
+        addSpace(12);
 
         kind = new Spinner(this);
         kind.setAdapter(new ArrayAdapter<String>(
@@ -176,52 +186,54 @@ customers = prefs.getString("customers", "");
         ));
         entryCard.addView(kind);
 
+        addSpace(8);
         amount = new EditText(this);
         amount.setHint("Summa (tenge)");
         amount.setTextSize(16);
+        amount.setTextColor(Color.WHITE);
+        amount.setHintTextColor(Color.rgb(174, 188, 210));
         amount.setInputType(8194);
         amount.setSingleLine(true);
         amount.setPadding(dp(14), dp(13), dp(14), dp(13));
-        amount.setBackground(shape(Color.rgb(246, 248, 252), 0));
+        amount.setBackground(shape(Color.rgb(27, 52, 91), gold));
         entryCard.addView(amount);
 
         addSpace(8);
-
         note = new EditText(this);
         note.setHint("Izoh yoki mijoz ismi");
         note.setTextSize(16);
+        note.setTextColor(Color.WHITE);
+        note.setHintTextColor(Color.rgb(174, 188, 210));
         note.setSingleLine(true);
         note.setPadding(dp(14), dp(13), dp(14), dp(13));
-        note.setBackground(shape(Color.rgb(246, 248, 252), 0));
+        note.setBackground(shape(Color.rgb(27, 52, 91), gold));
         entryCard.addView(note);
 
         addSpace(12);
-
         Button save = new Button(this);
         save.setText("＋  Hisobga qo‘shish");
         save.setAllCaps(false);
         save.setTextSize(15);
-        save.setTextColor(Color.WHITE);
-        save.setBackground(shape(blue, 0));
+        save.setTextColor(Color.rgb(7, 19, 43));
+        save.setBackground(shape(gold, 0));
         entryCard.addView(save);
         save.setOnClickListener(v -> saveRecord());
 
         Button voice = new Button(this);
-        voice.setText("🎙 Ovoz orqali kiritish");
+        voice.setText("🎙  Ovoz orqali kiritish");
         voice.setAllCaps(false);
-        voice.setTextColor(navy);
-        voice.setBackground(shape(Color.rgb(250, 245, 230), gold));
+        voice.setTextColor(Color.WHITE);
+        voice.setBackground(shape(Color.rgb(27, 52, 91), gold));
         entryCard.addView(voice);
         voice.setOnClickListener(v -> startVoice());
 
         addSpace(22);
-
-        root.addView(text("Oxirgi yozuvlar", 20, navy, true));
+        root.addView(text("📋  Oxirgi yozuvlar", 19, gold, true));
         addSpace(10);
 
-        history = text("", 15, Color.DKGRAY, false);
+        history = text("", 15, Color.WHITE, false);
         history.setPadding(dp(16), dp(16), dp(16), dp(16));
-        history.setBackground(shape(Color.WHITE, 0));
+        history.setBackground(shape(Color.rgb(16, 39, 79), 0));
         root.addView(history);
 
         setContentView(scroll);
@@ -232,8 +244,8 @@ customers = prefs.getString("customers", "");
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(13), dp(16), dp(10), dp(16));
-        card.setBackground(shape(Color.WHITE, 0));
-        card.setElevation(dp(3));
+        card.setBackground(shape(Color.rgb(16, 39, 79), 0));
+        card.setElevation(dp(4));
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
             0, -2, 1
@@ -243,12 +255,13 @@ customers = prefs.getString("customers", "");
 
         card.addView(text(label, 11, accent, true));
 
-        TextView amountText = text(value, 18, navy, true);
+        TextView amountText = text(value, 18, Color.WHITE, true);
         amountText.setPadding(0, dp(8), 0, 0);
         card.addView(amountText);
 
         return amountText;
     }
+
     private void addSpace(int height) {
         View space = new View(this);
         root.addView(space, new LinearLayout.LayoutParams(1, dp(height)));
