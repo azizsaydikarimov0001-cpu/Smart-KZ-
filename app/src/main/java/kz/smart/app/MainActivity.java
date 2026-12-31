@@ -477,15 +477,7 @@ customers = prefs.getString("customers", "");
             startVoice();
 
         } else if (selected.equals("Daromad va xarajat")) {
-            new android.app.AlertDialog.Builder(this)
-                .setTitle("Daromad va xarajat")
-                .setMessage(
-                    "Daromad: " + income + " ₸\n" +
-                    "Xarajat: " + expense + " ₸\n" +
-                    "Qoldiq: " + (income - expense) + " ₸"
-                )
-                .setPositiveButton("Yopish", null)
-                .show();
+            showFinance();
 
         } else if (selected.equals("Qarz daftari")) {
             String debts = "";
@@ -1235,6 +1227,53 @@ customers = prefs.getString("customers", "");
             .show();
     }
 
+    private void showFinance() {
+        String lang = prefs.getString("language", "uz");
+        boolean ru = lang.equals("ru");
+        boolean kk = lang.equals("kk");
+
+        String message =
+            (ru ? "Доход: " : kk ? "Кіріс: " : "Daromad: ") + income + " ₸\n" +
+            (ru ? "Расход: " : kk ? "Шығыс: " : "Xarajat: ") + expense + " ₸\n" +
+            (ru ? "Долг: " : kk ? "Қарыз: " : "Qarz: ") + debt + " ₸\n" +
+            "--------------------\n" +
+            (ru ? "Остаток: " : kk ? "Қалдық: " : "Qoldiq: ") +
+            (income - expense) + " ₸";
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(ru ? "Финансы" : kk ? "Қаржы" : "Moliyaviy hisobot")
+            .setMessage(message)
+            .setNeutralButton(
+                ru ? "История" : kk ? "Тарих" : "Yozuvlar tarixi",
+                (dialog, which) -> showFinanceHistory()
+            )
+            .setPositiveButton(ru ? "Закрыть" : kk ? "Жабу" : "Yopish", null)
+            .show();
+    }
+
+    private void showFinanceHistory() {
+        String lang = prefs.getString("language", "uz");
+        boolean ru = lang.equals("ru");
+        boolean kk = lang.equals("kk");
+
+        if (records == null || records.trim().isEmpty()) {
+            new android.app.AlertDialog.Builder(this)
+                .setTitle(ru ? "История" : kk ? "Тарих" : "Yozuvlar tarixi")
+                .setMessage(ru ? "Записей пока нет." : kk ? "Әзірге жазбалар жоқ." : "Hozircha yozuvlar yo‘q.")
+                .setPositiveButton("OK", null)
+                .show();
+            return;
+        }
+
+        String[] items = records.split("\\n");
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(ru ? "Финансовая история" : kk ? "Қаржы тарихы" : "Moliyaviy tarix")
+            .setItems(items, null)
+            .setPositiveButton("OK", null)
+            .show();
+    }
+
     private void saveRecord() {
         String raw = amount.getText().toString().trim().replace(',', '.');
 
@@ -1256,15 +1295,22 @@ customers = prefs.getString("customers", "");
             return;
         }
 
-        String type = String.valueOf(kind.getSelectedItem());
+        int typeIndex = kind.getSelectedItemPosition();
+        String type = typeIndex == 0 ? "Daromad" :
+                      typeIndex == 1 ? "Xarajat" : "Qarz";
         String description = note.getText().toString().trim();
 
-        if ("Daromad".equals(type)) income += value;
-        else if ("Xarajat".equals(type)) expense += value;
+        if (typeIndex == 0) income += value;
+        else if (typeIndex == 1) expense += value;
         else debt += value;
 
+        String date = new java.text.SimpleDateFormat(
+            "dd.MM.yyyy HH:mm", java.util.Locale.getDefault()
+        ).format(new java.util.Date());
+
         String line = type + ": " + value + " ₸" +
-            (description.isEmpty() ? "" : " — " + description);
+            (description.isEmpty() ? "" : " — " + description) +
+            " | " + date;
 
         records = line + "\n" + records;
 
