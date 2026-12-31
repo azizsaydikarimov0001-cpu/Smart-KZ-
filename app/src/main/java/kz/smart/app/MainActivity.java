@@ -308,37 +308,103 @@ customers = prefs.getString("customers", "");
     }
 
     private void showCustomerActions(int index, String[] list) {
+        String customerName = list[index].split(" \\| ", 2)[0].trim();
+
         new android.app.AlertDialog.Builder(this)
-            .setTitle(list[index])
-            .setItems(new String[]{"✏️ Tahrirlash", "🗑 O‘chirish"},
-                (dialog, which) -> {
-                    if (which == 0) {
-                        editCustomer(index, list);
-                    } else {
-                        new android.app.AlertDialog.Builder(this)
-                            .setTitle("Mijozni o‘chirish")
-                            .setMessage("Haqiqatan ham o‘chirmoqchimisiz?")
-                            .setPositiveButton("O‘chirish",
-                                (d, w) -> {
-                                    java.util.ArrayList<String> updated =
-                                        new java.util.ArrayList<>(
-                                            java.util.Arrays.asList(list));
-                                    updated.remove(index);
-                                    customers = String.join("\n", updated);
-                                    prefs.edit()
-                                        .putString("customers", customers)
-                                        .apply();
-                                    Toast.makeText(this,
-                                        "Mijoz o‘chirildi",
-                                        Toast.LENGTH_SHORT).show();
-                                    showCustomers();
-                                })
-                            .setNegativeButton("Bekor qilish", null)
-                            .show();
-                    }
-                })
+            .setTitle(customerName)
+            .setItems(new String[]{
+                "💰 Moliyaviy tarix",
+                "✏️ Tahrirlash",
+                "🗑 O‘chirish"
+            }, (dialog, which) -> {
+                if (which == 0) {
+                    showCustomerFinance(customerName);
+                } else if (which == 1) {
+                    editCustomer(index, list);
+                } else {
+                    new android.app.AlertDialog.Builder(this)
+                        .setTitle("Mijozni o‘chirish")
+                        .setMessage("Haqiqatan ham o‘chirmoqchimisiz?")
+                        .setPositiveButton("O‘chirish", (d, w) -> {
+                            java.util.ArrayList<String> updated =
+                                new java.util.ArrayList<>(
+                                    java.util.Arrays.asList(list));
+                            updated.remove(index);
+                            customers = String.join("\n", updated);
+                            prefs.edit()
+                                .putString("customers", customers)
+                                .apply();
+                            Toast.makeText(this, "Mijoz o‘chirildi",
+                                Toast.LENGTH_SHORT).show();
+                            showCustomers();
+                        })
+                        .setNegativeButton("Bekor qilish", null)
+                        .show();
+                }
+            })
             .setNegativeButton("Orqaga",
                 (dialog, which) -> showCustomers())
+            .show();
+    }
+
+    private void showCustomerFinance(String customerName) {
+        double totalSum = 0;
+        double paidSum = 0;
+        int count = 0;
+        StringBuilder details = new StringBuilder();
+
+        if (orders != null && !orders.trim().isEmpty()) {
+            for (String line : orders.split("\n")) {
+                String[] parts = line.split(" \\| ", -1);
+
+                if (parts.length < 4 ||
+                    !parts[0].trim().equalsIgnoreCase(customerName)) {
+                    continue;
+                }
+
+                try {
+                    double total = Double.parseDouble(
+                        parts[2].replace(" ₸", "").trim().replace(",", "."));
+
+                    double paid = parts.length >= 5
+                        ? Double.parseDouble(
+                            parts[3].replace(" ₸", "").trim().replace(",", "."))
+                        : 0;
+
+                    totalSum += total;
+                    paidSum += paid;
+                    count++;
+
+                    details.append("\n\n").append(count).append(". ")
+                        .append(parts[1])
+                        .append("\nBuyurtma: ").append(total).append(" ₸")
+                        .append("\nTo‘langan: ").append(paid).append(" ₸")
+                        .append("\nQolgan: ").append(total - paid).append(" ₸");
+
+                    if (parts.length >= 6 && !parts[5].equals("-")) {
+                        details.append("\nTo‘lovlar tarixi:\n")
+                            .append(parts[5]);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        String message;
+        if (count == 0) {
+            message = "Bu mijoz uchun buyurtmalar topilmadi.";
+        } else {
+            message = "Buyurtmalar soni: " + count
+                + "\nJami buyurtmalar: " + totalSum + " ₸"
+                + "\nJami to‘langan: " + paidSum + " ₸"
+                + "\nUmumiy qarz: " + (totalSum - paidSum) + " ₸"
+                + details;
+        }
+
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("💰 " + customerName + " — Moliyaviy tarix")
+            .setMessage(message)
+            .setPositiveButton("Yopish", null)
             .show();
     }
 
