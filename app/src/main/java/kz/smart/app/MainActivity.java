@@ -659,10 +659,36 @@ customers = prefs.getString("customers", "");
                         .setTitle(deleteTitle)
                         .setMessage(confirm)
                         .setPositiveButton(delete, (d, w) -> {
+                            int relatedOrders = 0;
+                            if (orders != null && !orders.trim().isEmpty()) {
+                                for (String line : orders.split("\\n")) {
+                                    String[] parts = line.split(" \\| ", -1);
+                                    if (parts.length > 0 &&
+                                        parts[0].trim().equalsIgnoreCase(customerName)) {
+                                        relatedOrders++;
+                                    }
+                                }
+                            }
+
+                            if (relatedOrders > 0) {
+                                String warning = ru
+                                    ? "У клиента есть " + relatedOrders + " заказ(ов). Сначала сохраните или перенесите историю."
+                                    : kk
+                                    ? "Клиентте " + relatedOrders + " тапсырыс бар. Алдымен тарихты сақтаңыз немесе көшіріңіз."
+                                    : "Bu mijozda " + relatedOrders + " ta buyurtma bor. Avval tarixni saqlang yoki boshqa mijozga ko‘chiring.";
+
+                                new android.app.AlertDialog.Builder(this)
+                                    .setTitle(deleteTitle)
+                                    .setMessage(warning)
+                                    .setPositiveButton("OK", null)
+                                    .show();
+                                return;
+                            }
+
                             java.util.ArrayList<String> updated =
                                 new java.util.ArrayList<>(java.util.Arrays.asList(list));
                             updated.remove(index);
-                            customers = String.join("\\n", updated);
+                            customers = String.join("\n", updated);
                             prefs.edit().putString("customers", customers).apply();
                             Toast.makeText(this, deleted, Toast.LENGTH_SHORT).show();
                             showCustomers();
